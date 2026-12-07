@@ -5,6 +5,7 @@
 // ----------------------------------------------------------------------------
 // Testbench: tb_de10_lite_top
 // Descricao: Valida a Fase 2 (Wrapper fisico de producao de10_lite_top):
+//            0) Boot automatico com Power-On Reset (POR) sem pressionar KEY[0]
 //            1) Preview no Pause (SW[0]=0) e modo BCD zerado (SW[9]=1)
 //            2) Modo Passo a Passo (SW[2:1]=2'b00) via KEY[1] (5 ciclos)
 //            3) Ordenacao padrao completa (SW[3]=0, 25 MHz): DP de swap,
