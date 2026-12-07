@@ -31,7 +31,7 @@ IVERILOG_INC := \
 	-I src/pipeline \
 	-I src/hazard
 
-.PHONY: all help check-python firmware test-soc test waves-soc clean
+.PHONY: all help check-python firmware test-soc test-top test waves-soc waves-top clean
 
 all: test
 
@@ -39,8 +39,10 @@ help:
 	@echo "Alvos disponíveis (FPGA DE10-Lite / SoC MIPS Pipeline):"
 	@echo "  make firmware   - Gera sort_fpga_soc.s e sort_fpga_soc.bin (MMIO)"
 	@echo "  make test-soc   - Compila e executa tb_mips_pipeline_soc (LFSR + MMIO)"
+	@echo "  make test-top   - Compila e executa tb_de10_lite_top (Wrapper DE10-Lite)"
 	@echo "  make test       - Executa toda a suíte de testes da camada FPGA"
 	@echo "  make waves-soc  - Abre tb_mips_pipeline_soc.vcd no GTKWave"
+	@echo "  make waves-top  - Abre tb_de10_lite_top.vcd no GTKWave"
 	@echo "  make clean      - Remove artefatos compilados (.vvp e .vcd)"
 	@echo ""
 	@echo "Requisitos: Python 3.7+ (apenas biblioteca padrão, sem .venv) e Icarus Verilog (iverilog/vvp)."
@@ -79,13 +81,31 @@ test-soc: sort_fpga_soc.bin
 			fpga/tb_mips_pipeline_soc.v && \
 		vvp fpga/tb_mips_pipeline_soc.vvp
 
-test: test-soc
+test-top: sort_fpga_soc.bin
+	@cd "$(ROOT_DIR)" && \
+		iverilog -g2012 -Wall $(IVERILOG_INC) \
+			-o fpga/tb_de10_lite_top.vvp \
+			$(SRC_RTL) \
+			fpga/lfsr_vec_gen.v \
+			fpga/mips_pipeline_soc.v \
+			fpga/seven_seg_decoder.v \
+			fpga/de10_lite_top.v \
+			fpga/tb_de10_lite_top.v && \
+		vvp fpga/tb_de10_lite_top.vvp
+
+test: test-soc test-top
 
 tb_mips_pipeline_soc.vcd:
 	@$(MAKE) --no-print-directory test-soc
 
+tb_de10_lite_top.vcd:
+	@$(MAKE) --no-print-directory test-top
+
 waves-soc: tb_mips_pipeline_soc.vcd
 	@gtkwave tb_mips_pipeline_soc.vcd
+
+waves-top: tb_de10_lite_top.vcd
+	@gtkwave tb_de10_lite_top.vcd
 
 clean:
 	@rm -f *.vvp *.vcd
