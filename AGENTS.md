@@ -36,6 +36,10 @@ make apresentacao          # Compila os slides Beamer via Tectonic
 * **Rubrica 3 (Parametrização):** Todo módulo em `src/` deve usar `parameter` para larguras de barramento e profundidades.
 * **Rubrica 2 (Testbenches):** Todo componente deve possuir testbench em `tb/` com geração de `.vcd` para validação no GTKWave.
 * **Escopo da ISA:** O processador suporta exatamente **16 instruções** (`add`, `sub`, `and`, `or`, `slt`, `nor`, `sll`, `jr`, `lw`, `sw`, `addi`, `slti`, `beq`, `bne`, `j`, `jal`). **Não** inventar ou adicionar instruções extras sem pedido explícito.
-* **Proibição de comandos Git sem autorização expressa:** Nunca execute nenhum comando `git` sem autorização expressa do usuário (mesmo em modo de autonomia total), pois o usuário usa Git + Antigravity manualmente para depurar e revisar todas as mudanças.
-* **Git limpo e branch protection:** Nunca dar push direto em `main`; não versionar `.vcd`, `.vvp`, `build/`, `quartus/db/` ou `quartus/output_files/`.
+* **Política de Git em 3 Níveis:**
+  * **Nível 1 (Permitido — leitura):** `status`, `diff`, `log`, `show`, `branch` *(apenas listagem)*, `tag -l`, `remote -v`, `show-ref`, `ls-tree`, `merge-base`, `rev-parse`, `check-ignore` e `-h`/`--help`.
+  * **Nível 2 (Permitido — testes sem mutação):** *dry-runs* somente-leitura (`merge-base --is-ancestor`, `merge-tree --write-tree`, `apply --check`) ou testes descartáveis fora do repositório (`/tmp/`), **nunca** alterando o repositório real.
+  * **Nível 3 (Proibido sem autorização expressa — qualquer mutação):** `add`, `commit`, `checkout`, `switch`, `branch` *(criar/apagar/renomear)*, `merge`, `rebase`, `cherry-pick`, `reset`, `restore`, `revert`, `stash`, `clean`, `tag` *(criar/apagar/forçar)*, `rm`, `mv`, `push`, `pull`, `fetch`, `remote` *(modificar)*.
+  * Ao sugerir comandos de `commit`/`merge`/`tag` ao usuário, conferir antes o estado real via Nível 1 e usar sempre `-m '...'` (aspas simples, sem heredoc `<<'EOF'`).
+* **Git limpo e branch protection:** Nunca dar push direto em `main`; não versionar `.vcd`, `.vvp`, `build/`, `quartus/db/`, `quartus/output_files/`, `quartus/fpga/` ou `*.sof`.
 * **Preservar arquivos originais:** Não modificar `contexto/projeto-arquitetura-integra.md` nem `contexto/quarta-entrega-arquivo-original-classroom.md`.
