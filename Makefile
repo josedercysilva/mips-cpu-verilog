@@ -1,7 +1,8 @@
 SHELL := /usr/bin/env bash
 
-QUARTUS_BIN_DIR ?= /home/jdercy/01-dev/programas/opt_intel/quartus/bin
-export PATH := $(QUARTUS_BIN_DIR):$(PATH)
+QUARTUS_BIN_DIR ?=
+export QUARTUS_BIN_DIR
+QUARTUS_RUN := $(CURDIR)/scripts/quartus_env.sh
 
 .PHONY: all help test alu datapath_aux reg_file control instr_mem data_mem pipe_if_id pipe_id_ex pipe_ex_mem pipe_mem_wb forwarding_unit hazard_detection_unit pipeline_top pipeline_isa_hazards benchmark waves waves-alu waves-pipeline relatorio apresentacao quartus quartus-build quartus-build-monociclo quartus-sta quartus-metrics quartus-pgm clean
 
@@ -99,7 +100,7 @@ quartus:
 	@echo "Executando Análise e Elaboração no Intel Quartus Prime..."
 	@mkdir -p quartus/assembly-mips
 	@cp assembly-mips/sort.bin quartus/assembly-mips/
-	@cd quartus && quartus_map mips_pipeline --analysis_and_elaboration
+	@cd quartus && "$(QUARTUS_RUN)" quartus_map mips_pipeline --analysis_and_elaboration
 	@python3 scripts/quartus_metrics.py --project pipeline
 
 quartus-build:
@@ -111,7 +112,7 @@ quartus-build-monociclo:
 
 quartus-sta:
 	@echo "Executando Timing Analyzer (quartus_sta)..."
-	@cd quartus && quartus_sta mips_pipeline
+	@cd quartus && "$(QUARTUS_RUN)" quartus_sta mips_pipeline
 	@python3 scripts/quartus_metrics.py
 
 quartus-metrics: quartus/output_files/mips_pipeline.sta.rpt monociclo/quartus/output_files/mips_monociclo.sta.rpt
@@ -120,9 +121,9 @@ quartus-metrics: quartus/output_files/mips_pipeline.sta.rpt monociclo/quartus/ou
 
 quartus-pgm:
 	@echo "Verificando conexão JTAG com a placa DE10-Lite..."
-	@jtagconfig
+	@"$(QUARTUS_RUN)" jtagconfig
 	@echo "Gravando bitstream no FPGA Intel MAX 10..."
-	@cd quartus && quartus_pgm -m jtag -c 1 -o "p;output_files/mips_pipeline.sof"
+	@cd quartus && "$(QUARTUS_RUN)" quartus_pgm -m jtag -c 1 -o "p;output_files/mips_pipeline.sof"
 
 waves:
 	@./scripts/view_waves.sh pipeline_top

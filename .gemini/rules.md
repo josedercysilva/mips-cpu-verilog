@@ -1,4 +1,4 @@
-# Diretrizes e Regras do Projeto MIPS com Pipeline (Entrega 03)
+# Diretrizes e Regras do Projeto MIPS com Pipeline (Entrega 04 — Entrega Final)
 
 > **Autor das Regras e Mantenedor do Repositório (GitHub):** José Dercy Silva ([@josedercysilva](https://github.com/josedercysilva))
 
@@ -14,13 +14,13 @@ Este documento define o contexto operacional, convenções arquiteturais e restr
 - **Plataforma Alvo:** FPGA Intel MAX 10 / Altera DE10-Lite (10M50DAF484C7G)
 - **Software de Síntese:** Intel Quartus Prime
 - **Simulação RTL:** Icarus Verilog (`iverilog`) e GTKWave (`scripts/run_simulation.sh`, `scripts/run_all_tests.sh`)
-- **Prazo da Entrega 03:** 18/11/2026, até às 13:59h (Pontuação Total: 8,0 pontos)
-- **Onboarding de Contexto:** Leia `contexto/MANUAL-GEMINI.md`, `contexto/arquivo-original-classroom.md` e `contexto/arquitetura-pipeline-mips.md` antes de iniciar alterações.
+- **Prazo da Entrega Final (Quarta Avaliação):** 11/12/2026, até às 13:59h (Pontuação Total: 100 pontos)
+- **Onboarding de Contexto:** Leia `contexto/MANUAL-GEMINI.md`, `contexto/quarta-entrega-arquivo-original-classroom.md`, `contexto/arquitetura-pipeline-mips.md` e `contexto/projeto-arquitetura-integra.md` antes de iniciar alterações (consulte também `notas/livro_implementacao_mips_pipeline.md` para detalhes profundos dos módulos, testes e métricas).
 
 ---
 
 ## 2. Regras Mandatórias de Hardware (Verilog HDL)
-1. **Parametrização Obrigatória (Rubrica 3):**
+1. **Parametrização Obrigatória (Boas Práticas / Rubrica 1 e 3):**
    - Todo módulo deve obrigatoriamente declarar parâmetros para barramentos e dimensões (ex.: `parameter DATA_WIDTH = 32`, `ADDR_WIDTH = 32`). Módulos sem parametrização violam a rubrica de boas práticas e serão rejeitados.
 2. **Modularização por Bibliotecas:**
    - **Caminho de Dados:** `src/datapath/` (ALU, Register File, Somadores, Multiplexadores parametrizados 2:1, 3:1, 4:1, Extensores de Sinal, Program Counter).
@@ -39,7 +39,7 @@ Este documento define o contexto operacional, convenções arquiteturais e restr
    - Tipo I: `lw`, `sw`, `addi`, `slti`, `beq`, `bne`.
    - Tipo J: `j`, `jal`.
    *(Não adicionar instruções fora dessa lista sem solicitação explícita do usuário; o benchmark oficial da disciplina usa apenas esse conjunto.)*
-5. **Testbenches Individuais e Top-Level (Rubrica 2):**
+5. **Testbenches Individuais e Top-Level (Rubrica 1 e 4 — Testes de todos os blocos):**
    - Todo componente deve ter seu testbench unitário em `tb/` (ex.: `tb_pipe_if_id.v`, `tb_forwarding_unit.v`, `tb_hazard_detection_unit.v`, `tb_mips_pipeline_top.v`).
    - Todos os testes devem compilar e executar via Icarus Verilog gerando formas de onda `.vcd` para validação no GTKWave.
 
@@ -58,17 +58,17 @@ Para conformidade estrita com o roteiro da disciplina e o código C/Assembly ofi
 
 ## 4. Padrões do Relatório Técnico (LaTeX)
 - Local: `docs/relatorio/`
-- Arquivo principal: `relatorio_terceira_entrega.tex`
-- Compilador padrão: **Tectonic** (`tectonic relatorio_terceira_entrega.tex` ou script local)
+- Arquivo principal: `relatorio_quarta_entrega.tex` (ou `relatorio_entrega_final.tex`, compilado via `make relatorio` / `./compilar.sh`)
+- Compilador padrão: **Tectonic** (`tectonic relatorio_quarta_entrega.tex` ou `./compilar.sh`)
 - Modelo obrigatório: **IEEE Conference (`IEEEtran`)**
-- Conteúdo essencial: Descrição da arquitetura de 5 estágios, detalhamento dos registradores entre estágios, funcionamento do forwarding e hazard detection, comparação de métricas de desempenho (IPC e contagem de ciclos) contra o processador monociclo da Entrega 02, formas de onda do GTKWave comprovando a ordenação do vetor via Bubble Sort, e estimativas de recursos na FPGA Intel MAX 10.
+- Conteúdo essencial (Rubrica 4): Descrição da arquitetura de 5 estágios e de **todos os blocos funcionais** do processador MIPS, **código parametrizado implementado**, detalhamento dos registradores entre estágios, resolução de perigos de dados (Forwarding e Load-Use) e **perigos de controle** (`flush` em desvios e saltos), **testes realizados para cada bloco funcional** (as 14 bancadas em `tb/`, verificação formal SVA e firmwares `sort.bin`, `teste_isa.bin`, `teste_hazards.bin`), formas de onda do GTKWave comprovando a ordenação do vetor via Bubble Sort, comparativo de desempenho (`make benchmark`) contra o processador monociclo da Entrega 02 e resultados reais de síntese física na FPGA Intel MAX 10 (`make quartus-metrics`).
 
 ---
 
 ## 5. Padrões da Apresentação em Vídeo (YouTube)
-- **Duração:** Cerca de 10 minutos.
+- **Duração:** Em torno de 15 minutos.
 - **Plataforma:** YouTube (link listado ou público).
-- **Conteúdo:** Apresentação da arquitetura, explicação da resolução de hazards (Forwarding e Stalls), execução da simulação do Bubble Sort no testbench do pipeline e análise das formas de onda no GTKWave.
+- **Conteúdo (Rubrica 5):** Apresentação alinhada às 5 rubricas da Entrega Final: integração e testes dos blocos funcionais, datapath completo com pipeline e resolução de perigos de dados e de controle, demonstração de programa executando no MIPS com análise das formas de onda no GTKWave, e comparativo de métricas de síntese/desempenho contra o Monociclo.
 
 ---
 

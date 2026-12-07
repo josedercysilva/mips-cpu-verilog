@@ -10,6 +10,12 @@ if [[ -z "${QUARTUS_DIR}" || -z "${REVISION}" ]]; then
     exit 1
 fi
 
+# shellcheck source=scripts/quartus_env.sh
+source "${ROOT_DIR}/scripts/quartus_env.sh"
+for tool in quartus_map quartus_fit quartus_asm quartus_sta; do
+    ensure_quartus_tool "${tool}"
+done
+
 TARGET_DIR="${ROOT_DIR}/${QUARTUS_DIR}"
 mkdir -p "${TARGET_DIR}/assembly-mips"
 cp "${ROOT_DIR}/assembly-mips/sort.bin" "${TARGET_DIR}/assembly-mips/"
