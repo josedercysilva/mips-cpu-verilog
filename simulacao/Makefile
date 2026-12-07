@@ -5,7 +5,7 @@ VEC    ?= 9 5 8 2 7 1
 FPS    ?= 12
 
 .PHONY: all help check-python run preset-padrao preset-pior preset-melhor \
-        preset-repetidos web terminal step summary waves clean
+        preset-repetidos preset-lfsr web terminal step summary waves clean
 
 all: run
 
@@ -16,6 +16,7 @@ help:
 	@echo "  make preset-pior             - Simula pior caso [9, 8, 6, 4, 2, 0] (15 swaps)"
 	@echo "  make preset-melhor           - Simula melhor caso [1, 2, 3, 5, 7, 9] (0 swaps)"
 	@echo "  make preset-repetidos        - Simula vetor com repetidos [5, 2, 8, 2, 1, 5]"
+	@echo "  make preset-lfsr             - Simula sorteio LFSR real da placa (SW[3]=1)"
 	@echo "  make web                     - Abre o simulador visual HTML no navegador"
 	@echo "  make terminal [FPS=12]       - Animação ao vivo dos displays HEX no terminal"
 	@echo "  make step                    - Avança ciclo a ciclo no terminal (Enter)"
@@ -58,6 +59,9 @@ preset-melhor: check-python
 preset-repetidos: check-python
 	@PYTHON="$(PYTHON)" ./rodar_simulacao.sh 5 2 8 2 1 5
 
+preset-lfsr: check-python
+	@MODE=lfsr PYTHON="$(PYTHON)" ./rodar_simulacao.sh
+
 trace_data.js trace_fpga.json de10_lite_sim.vcd:
 	@$(MAKE) --no-print-directory check-python
 	@PYTHON="$(PYTHON)" ./rodar_simulacao.sh $(VEC)
@@ -79,6 +83,5 @@ waves: de10_lite_sim.vcd
 
 clean:
 	@rm -f de10_lite_sim.vvp de10_lite_sim.vcd trace_raw.csv \
-	       trace_fpga.json trace_data.js disasm_map.json \
-	       sort_fpga.s sort_fpga.bin
+	       trace_fpga.json trace_data.js
 	@echo "[OK] Artefatos de simulação removidos."

@@ -408,10 +408,9 @@
           <div class="sw-group">
             <button class="btn primary" id="btnRun">SW[0]: RUN</button>
             <select id="speedSel" title="SW[2:1]: Velocidade do clock">
-              <option value="5">SW[2:1]: Lento (5 Hz)</option>
-              <option value="10" selected>SW[2:1]: Médio (10 Hz)</option>
-              <option value="25">SW[2:1]: Fluido (25 Hz)</option>
-              <option value="60">SW[2:1]: Rápido (60 Hz)</option>
+              <option value="2.98">SW[2:1]=01: ~3 Hz (2,98 Hz — câmera lenta)</option>
+              <option value="23.84" selected>SW[2:1]=10: ~24 Hz (23,84 Hz — ideal vídeo)</option>
+              <option value="60">SW[2:1]=11: 25 MHz (preview rápido 60 Hz)</option>
             </select>
             <button class="btn" id="btnSw9" title="SW[9]: Alternar Vetor / Ciclos">SW[9]: Vetor</button>
           </div>
@@ -494,7 +493,7 @@
       ];
 
       const LED_NAMES = [
-        "LEDR9\nDONE", "LEDR8\nRAM_WR", "LEDR7\nSTALL", "LEDR6\nJUMP",
+        "LEDR9\nDONE", "LEDR8\nRAM_WR", "LEDR7\nSTALL", "LEDR6\nFLUSH",
         "LEDR5\nRUN", "LEDR4\nPC[6]", "LEDR3\nPC[5]", "LEDR2\nPC[4]",
         "LEDR1\nPC[3]", "LEDR0\nPC[2]"
       ];
@@ -537,10 +536,12 @@
       }
 
       function buildStats() {
+        const modeTag = meta.sw3_mode ? ` • ${meta.sw3_mode}` : "";
         document.getElementById("subtitle").textContent =
-          `${meta.board} • [${meta.initial_vector.join(" ")}] → [${meta.sorted_vector.join(" ")}]`;
+          `${meta.board}${modeTag} • [${meta.initial_vector.join(" ")}] → [${meta.sorted_vector.join(" ")}]`;
+        const bcdLabel = meta.bcd_cycles !== undefined ? meta.bcd_cycles : meta.total_cycles;
         document.getElementById("statsRow").innerHTML = `
-          <div class="stat-pill">Ciclos totais: <strong>${meta.total_cycles}</strong></div>
+          <div class="stat-pill">Ciclos BCD: <strong>${bcdLabel}</strong></div>
           <div class="stat-pill">Swaps: <strong>${meta.swaps}</strong></div>
           <div class="stat-pill">Stalls: <strong>${meta.stalls}</strong></div>
           <div class="stat-pill">Flushes: <strong>${meta.flushes}</strong></div>
@@ -577,20 +578,30 @@
       }
 
       function cycleToBytes(cyc) {
-        const str = String(cyc).padStart(6, "0").slice(-6);
-        return Array.from(str).map((ch) => SEG_DIGITS[Number(ch)]);
+        const str = String(Math.max(0, cyc)).padStart(6, "0").slice(-6);
+        let leadingZero = true;
+        return Array.from(str).map((ch, idxPos) => {
+          const digit = Number(ch);
+          if (idxPos < 5 && leadingZero && digit === 0) {
+            return 0xFF; // blank ativo-baixo (espelha blank5..blank1 de de10_lite_top.v)
+          }
+          leadingZero = false;
+          return SEG_DIGITS[digit];
+        });
       }
 
       function setFrame(newIdx) {
         idx = Math.max(0, Math.min(frames.length - 1, newIdx));
         const f = frames[idx];
+        const bcdNow = f.bcd !== undefined ? f.bcd : f.cycle;
+        const bcdTotal = meta.bcd_cycles !== undefined ? meta.bcd_cycles : frames[frames.length - 1].cycle;
         document.getElementById("scrubber").value = idx;
         document.getElementById("cycleLabel").textContent =
-          `Ciclo: ${f.cycle} / ${frames[frames.length - 1].cycle}`;
+          `Ciclo BCD: ${bcdNow} / ${bcdTotal} (frame ${f.cycle})`;
         document.getElementById("vecLabel").textContent =
           `Vetor: [ ${f.vec.join("  ")} ]`;
 
-        const bytes = showCycles ? cycleToBytes(f.cycle) : f.hex;
+        const bytes = showCycles ? cycleToBytes(bcdNow) : f.hex;
         for (let i = 0; i < 6; i++) {
           paintHex(5 - i, bytes[i]);
         }

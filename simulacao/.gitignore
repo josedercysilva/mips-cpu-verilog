@@ -1,9 +1,5 @@
-# Artefatos gerados pela simulacao da DE10-Lite (limpos por make clean)
 de10_lite_sim.vvp
 de10_lite_sim.vcd
 trace_raw.csv
 trace_fpga.json
 trace_data.js
-disasm_map.json
-sort_fpga.s
-sort_fpga.bin

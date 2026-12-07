@@ -53,9 +53,11 @@ def print_summary(data: dict) -> None:
     events = data["vec_events"]
     print("=========================================================================")
     print(f"  RESUMO DA SIMULACAO DE10-LITE — {meta['board']}")
+    if meta.get("sw3_mode"):
+        print(f"  Origem: {meta['sw3_mode']} | RTL: {meta.get('rtl_source', 'fpga/de10_lite_top.v')}")
     print(f"  Inicial: {meta['initial_vector']}  ->  Final: {meta['sorted_vector']}")
     print(
-        f"  Ciclos totais: {meta['total_cycles']} | Sort: {meta['sort_cycles']} | "
+        f"  Ciclos BCD: {meta.get('bcd_cycles', meta['total_cycles'])} | Sort: {meta['sort_cycles']} | "
         f"Swaps: {meta['swaps']} | Stalls: {meta['stalls']} | "
         f"Flushes: {meta['flushes']} | Fwd: {meta['forwardings']}"
     )
@@ -91,7 +93,7 @@ def animate(data: dict, fps: float, swaps_only: bool, step: bool) -> None:
         print("   HEX5     HEX4     HEX3     HEX2     HEX1     HEX0")
         for r in rows:
             print(" " + r)
-        print(f"\n  LEDR[9..0]: [ {led_bar(f['ledr'])} ]  (9:DONE 8:RAM_WR 7:STALL 6:JUMP)")
+        print(f"\n  LEDR[9..0]: [ {led_bar(f['ledr'])} ]  (9:DONE 8:RAM_WR 7:STALL 6:FLUSH)")
         print(f"  IF: {f['if_asm']:<28} | ID: {f['id_asm']:<28}")
         print(
             f"  Hazards: STALL={f['stall']}  IF_FLUSH={f['if_id_flush']}  "

@@ -7,11 +7,49 @@ ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 cd "${ROOT_DIR}"
 
-echo "==> 1. Montando firmware sort_fpga..."
-"${PYTHON}" "${SCRIPT_DIR}/montar_sort_fpga.py" "$@"
+echo "==> 1. Verificando firmware oficial sort_fpga_soc..."
+if [[ ! -f "${ROOT_DIR}/fpga/sort_fpga_soc.bin" || ! -f "${ROOT_DIR}/fpga/sort_fpga_soc.s" ]]; then
+    "${PYTHON}" "${ROOT_DIR}/fpga/montar_sort_fpga_soc.py"
+fi
 
-echo "==> 2. Compilando wrapper DE10-Lite + MIPS Pipeline real (iverilog -g2012 -Wall)..."
+MODE="${MODE:-vec}"
+if [[ "${1:-}" == "lfsr" || "${1:-}" == "--lfsr" ]]; then
+    MODE="lfsr"
+    shift
+fi
+
+declare -a IV_PARAMS=()
+if [[ "${MODE}" == "lfsr" ]]; then
+    echo "==> Modo selecionado: LFSR (SW[3]=1 — sorteio pseudoaleatorio em hardware)"
+    IV_PARAMS+=("-Ptb_de10_lite_sim.USE_LFSR=1")
+    if [[ -n "${LFSR_TICKS:-}" ]]; then
+        IV_PARAMS+=("-Ptb_de10_lite_sim.LFSR_TICKS=${LFSR_TICKS}")
+    fi
+else
+    if [[ $# -eq 0 ]]; then
+        VEC_DIGITS=(9 5 8 2 7 1)
+    elif [[ $# -eq 6 ]]; then
+        VEC_DIGITS=("$@")
+    else
+        echo "[ERRO] Informe exatamente 6 digitos inteiros (0..9) ou use MODE=lfsr." >&2
+        exit 1
+    fi
+
+    VEC_HEX="24'h"
+    for d in "${VEC_DIGITS[@]}"; do
+        if [[ ! "${d}" =~ ^[0-9]$ ]]; then
+            echo "[ERRO] Digito invalido '${d}': esperado inteiro de 0 a 9." >&2
+            exit 1
+        fi
+        VEC_HEX+="${d}"
+    done
+    echo "==> Modo selecionado: Vetor [${VEC_DIGITS[*]}] (DEFAULT_VEC=${VEC_HEX})"
+    IV_PARAMS+=("-Ptb_de10_lite_sim.DEFAULT_VEC=${VEC_HEX}")
+fi
+
+echo "==> 2. Compilando wrapper REAL DE10-Lite + SoC + 19 modulos Golden RTL (iverilog -g2012 -Wall)..."
 iverilog -g2012 -Wall \
+    "${IV_PARAMS[@]}" \
     -I "${ROOT_DIR}/src/datapath" \
     -I "${ROOT_DIR}/src/control" \
     -I "${ROOT_DIR}/src/memory" \
@@ -37,9 +75,10 @@ iverilog -g2012 -Wall \
     "${ROOT_DIR}/src/pipeline/pipe_mem_wb.v" \
     "${ROOT_DIR}/src/hazard/forwarding_unit.v" \
     "${ROOT_DIR}/src/hazard/hazard_detection_unit.v" \
-    "${ROOT_DIR}/src/mips_pipeline_top.v" \
-    "${SCRIPT_DIR}/seven_seg_decoder.v" \
-    "${SCRIPT_DIR}/de10_lite_top.v" \
+    "${ROOT_DIR}/fpga/lfsr_vec_gen.v" \
+    "${ROOT_DIR}/fpga/mips_pipeline_soc.v" \
+    "${ROOT_DIR}/fpga/seven_seg_decoder.v" \
+    "${ROOT_DIR}/fpga/de10_lite_top.v" \
     "${SCRIPT_DIR}/tb_de10_lite_sim.v"
 
 echo "==> 3. Executando simulacao RTL (vvp)..."
