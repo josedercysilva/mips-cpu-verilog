@@ -1,11 +1,11 @@
 # Processador MIPS de 32 bits com Pipeline de 5 Estágios
 
-> **Terceira Entrega** da disciplina de **Arquitetura de Sistemas Digitais e Laboratório**  
+> **Quarta Avaliação / Entrega Final** da disciplina de **Arquitetura de Sistemas Digitais e Laboratório**  
 > **Universidade Federal do Amazonas (UFAM)** — Faculdade de Engenharia Elétrica e da Computação (FEEC)  
 > **Mantenedor:** José Dercy Vieira da Silva Filho ([@josedercysilva](https://github.com/josedercysilva))  
 > **Equipe do Projeto (UFAM):** José Dercy Vieira da Silva Filho e Vinicius Menezes  
 > **Plataforma Alvo:** FPGA Intel MAX 10 (`10M50DAF484C7G`) — Placa Terasic DE10-Lite  
-> **Prazo da Entrega:** 18/11/2026, até às 13:59h (Pontuação Total: 8,0 pontos)
+> **Prazo da Entrega:** 11/12/2026, até às 13:59h (Pontuação Total: 100 pontos)
 
 ---
 
@@ -54,8 +54,10 @@ A validação funcional ponta a ponta é executada em regime *bare-metal* sobre 
 - [x] **Validação Unitária e Top-Level (`tb/`):** Todas as **14 bancadas** aprovadas em `make test` (`0` warnings de compilação) com geração de `.vcd` em `build/`, além do comparativo automatizado `make benchmark` (`tb_benchmark_comparativo.v`) executando `sort.bin`, `teste_isa.bin` e `teste_hazards.bin` lado a lado contra o Monociclo.
 - [x] **Programas Assembly e Espelhos MARS (`assembly-mips/`):** `sort.s/.bin`, `teste_isa.s/.bin`, `teste_hazards.s/.bin` e espelhos com `syscall` em [`assembly-mips/mars/`](assembly-mips/mars/).
 - [x] **Cobertura de Testbenches (`tb/`):** Cobertura explícita das 16 instruções (`SLL`/`BNE`/`SLTI`), zero warnings em `tb_alu.v` e suíte integrada contínua de `teste_isa.bin`/`teste_hazards.bin`.
-- [x] **Síntese Física e Análise Temporal (`quartus/`, `monociclo/quartus/`):** Compilação completa na DE10-Lite (`MAX 10 10M50DAF484C7G`) via `make quartus-metrics`, atingindo **$58{,}25\text{ MHz}$** (`12.424` LEs, Setup Slack `+2,833 ns` em 50 MHz, `0` latches reais) contra **$45{,}31\text{ MHz}$** (`13.093` LEs) no Monociclo.
-- [ ] **Relatório IEEE, Slides e Vídeo:** Artigo técnico `IEEEtran` da Entrega 03 ([`docs/relatorio/`](docs/relatorio/)), atualização dos slides ([`docs/apresentacao/`](docs/apresentacao/)) e vídeo demonstrativo (~10 min no YouTube).
+- [x] **Síntese Física e Análise Temporal (`quartus/`, `monociclo/quartus/`):** Compilação completa do núcleo na DE10-Lite (`MAX 10 10M50DAF484C7G`) via `make quartus-metrics`, atingindo **$58{,}25\text{ MHz}$** (`12.424` LEs, Setup Slack `+2,833 ns` em 50 MHz, `0` latches reais) contra **$45{,}31\text{ MHz}$** (`13.093` LEs) no Monociclo.
+- [x] **Simulador Visual e RTL da DE10-Lite ([`simulacao/`](simulacao/)):** Wrapper RTL de simulação + painel web interativo (`simulador_de10_lite.html`) e terminal reproduzindo os displays `HEX5..HEX0` e `LEDR[9:0]` durante o *Bubble Sort*.
+- [x] **Embarque Físico na DE10-Lite ([`fpga/`](fpga/), `fpga/quartus/mips_de10_lite.*`):** SoC com MMIO e LFSR 32 bits (`4/4` PASS), wrapper físico de 71 portas com *Power-On Reset*, *debounce* e BCD (`5/5` PASS), e síntese Quartus fechada (`71/71` pinos oficiais, `13.083` LEs / 26%, $F_{\max}$ `40,72 MHz` em `cpu_clk` / `136,8 MHz` em 50 MHz, `TNS = 0,000 ns`, bitstream `.sof` pronto).
+- [ ] **Fase 4 — Placa Física, Relatório IEEE, Slides e Vídeo:** Validação ao vivo na placa DE10-Lite (`make fpga-pgm`), artigo técnico `IEEEtran` final ([`docs/relatorio/`](docs/relatorio/)), atualização dos slides ([`docs/apresentacao/`](docs/apresentacao/)) e vídeo demonstrativo (~15 min no YouTube).
 
 ---
 
@@ -64,16 +66,19 @@ A validação funcional ponta a ponta é executada em regime *bare-metal* sobre 
 ```text
 .
 ├── AGENTS.md / GEMINI.md        # Diretrizes operacionais e regras de arquitetura/testes
-├── Makefile                     # Orquestrador de testes, benchmark, GTKWave, Quartus e LaTeX
+├── Makefile                     # Fachada principal (validação, benchmark, FPGA, Quartus e limpeza)
 ├── assembly-mips/               # Firmwares bare-metal (.s/.bin) e espelhos visuais em mars/
 ├── contexto/                    # Especificação oficial (Classroom), arquitetura e manual do projeto
-├── docs/                        # Documentação técnica e científica
+├── docs/                        # Documentação técnica e científica (inclui docs/Makefile)
+│   ├── Makefile                 # Compilação LaTeX (relatório IEEE e slides Beamer)
 │   ├── apresentacao/            # Slides em LaTeX Beamer
-│   └── relatorio/               # Artigo técnico IEEEtran (base Entrega 02 e Entrega 03)
+│   └── relatorio/               # Artigo técnico IEEEtran
 ├── formal_test/                 # Verificação formal SVA (forwarding_unit e controle top-level)
+├── fpga/                        # Camada de embarque DE10-Lite: LFSR, SoC MMIO, wrapper físico, fpga/quartus/ e fpga/Makefile
 ├── monociclo/                   # Baseline MIPS Monociclo isolado (Entrega 02)
-├── quartus/                     # Projeto Intel Quartus Prime para FPGA MAX 10 (DE10-Lite)
+├── quartus/                     # Projeto Intel Quartus Prime do núcleo puro (mips_pipeline)
 ├── scripts/                     # Scripts bash/Python para Icarus Verilog, GTKWave, Quartus e suíte completa
+├── simulacao/                   # Simulador visual web/terminal e RTL da DE10-Lite (simulacao/Makefile)
 ├── src/                         # Código-fonte Verilog HDL (IEEE Std 1364-2005)
 │   ├── control/                 # main_control.v, alu_control.v e control_unit.v
 │   ├── datapath/                # pc.v, alu.v, reg_file.v, adder.v, sign_extend.v e mux*
@@ -81,7 +86,7 @@ A validação funcional ponta a ponta é executada em regime *bare-metal* sobre 
 │   ├── memory/                  # Subsistema Harvard (instr_mem.v ROM e data_mem.v RAM)
 │   ├── pipeline/                # pipe_if_id.v, pipe_id_ex.v, pipe_ex_mem.v e pipe_mem_wb.v
 │   └── mips_pipeline_top.v      # Top-Level do Processador MIPS Pipeline de 5 estágios
-└── tb/                          # 15 bancadas de teste (14 de regressão + tb_benchmark_comparativo.v)
+└── tb/                          # 15 bancadas de teste (14 de regressão + benchmark) e tb/Makefile
 ```
 
 ---
@@ -116,41 +121,33 @@ Em conformidade com o roteiro da disciplina e a MIPS ABI:
 
 ## Guia Rápido de Execução
 
-Todo o fluxo de simulação, visualização, baseline Monociclo, síntese e relatórios está centralizado no [`Makefile`](Makefile):
+Todo o fluxo principal está centralizado no [`Makefile`](Makefile) da raiz, com detalhes específicos isolados nos sub-Makefiles de [`tb/`](tb/Makefile), [`fpga/`](fpga/Makefile), [`simulacao/`](simulacao/Makefile), [`monociclo/`](monociclo/Makefile) e [`docs/`](docs/Makefile):
 
 ```bash
-# Executa toda a suíte de regressão do Pipeline (14 bancadas unitárias + top-level)
-make test
+# Simulação e validação (Icarus Verilog / GTKWave)
+make test                  # Regressão do núcleo (14/14 bancadas em tb/)
+make test-all              # Regressão completa (14/14 núcleo + suíte FPGA)
+make pipeline_top          # Simula o MIPS Pipeline executando assembly-mips/sort.bin
+make pipeline_isa_hazards  # Suíte integrada teste_isa.bin + teste_hazards.bin
+make benchmark             # Comparativo Monociclo vs. Pipeline (build/benchmark_metrics.*)
+make waves                 # Abre as formas de onda do Pipeline Top no GTKWave
 
-# Simula o processador MIPS Pipeline executando assembly-mips/sort.bin
-make pipeline_top
+# Embarque na placa DE10-Lite e simulador visual
+make fpga-test             # Executa os testbenches do SoC MMIO e wrapper DE10-Lite
+make fpga-build            # Síntese completa Quartus com os 71 pinos (mips_de10_lite)
+make fpga-pgm              # Grava mips_de10_lite.sof na DE10-Lite via USB-Blaster
+make sim-web               # Abre o simulador visual da DE10-Lite no navegador
 
-# Simula a suíte integrada teste_isa.bin + teste_hazards.bin no mips_pipeline_top
-make pipeline_isa_hazards
+# Síntese comparativa (núcleo puro vs. Monociclo) e limpeza
+make quartus-metrics       # Sintetiza pendentes e gera build/quartus_metrics.{md,tex}
+make clean                 # Remove .vvp/.vcd de simulação (preserva síntese Quartus e métricas)
+make distclean             # Limpeza total (inclui build/, relatórios e bitstreams do Quartus)
 
-# Benchmark comparativo Monociclo vs. Pipeline (salva build/benchmark_metrics.{md,csv,tex})
-make benchmark
-
-# Abre a última simulação do Pipeline no GTKWave
-make waves-pipeline
-
-# Executa o baseline Monociclo da Entrega 02 para comparação
-make -C monociclo run
-
-# Síntese física e análise temporal no Intel Quartus Prime (DE10-Lite / MAX 10)
-make quartus                  # Analysis & Elaboration rápida do Pipeline
-make quartus-build            # Fluxo completo do Pipeline (map -> fit -> asm -> sta)
-make quartus-build-monociclo  # Fluxo completo do Monociclo (map -> fit -> asm -> sta)
-make quartus-sta              # Timing Analyzer do Pipeline (Fmax / Slack)
-make quartus-metrics          # Sintetiza o que estiver pendente e gera comparativo (.md/.tex)
-make quartus-pgm              # Grava bitstream .sof na DE10-Lite via USB-Blaster
-
-# Compila o relatório técnico IEEE em PDF (Tectonic) e slides
-make relatorio
-make apresentacao
-
-# Remove artefatos temporários (.vvp, .vcd, Quartus)
-make clean
+# Sub-Makefiles especializados
+make -C tb alu             # Executa testbench unitário específico (ver make -C tb help)
+make -C monociclo run      # Executa o baseline Monociclo da Entrega 02
+make -C docs relatorio     # Compila o relatório IEEE via Tectonic
+make -C docs apresentacao  # Compila os slides Beamer via Tectonic
 ```
 
 ---
@@ -184,6 +181,14 @@ Tempos reais calculados sobre $T_{\min}$ do Quartus ($22{,}07\text{ ns}$ para o 
 | `teste_isa.bin` *(16 instr.)* | `40` / `882.8 ns` | `50` / `858.5 ns` | `1.25` / `0.80` | **`1.028x`** | `9` slots (`18.0%`) |
 | `teste_hazards.bin` *(`fib(7)`)* | `495` / `10924.6 ns` | `721` / `12379.6 ns` | `1.46` / `0.69` | `0.882x` | `225` slots (`31.2%`) |
 
+### Embarque Físico na DE10-Lite (`mips_de10_lite`)
+
+O projeto completo para placa física ([`fpga/quartus/mips_de10_lite.qsf`](fpga/quartus/mips_de10_lite.qsf)) integra o núcleo MIPS Pipeline ao SoC MMIO, gerador LFSR 32 bits, *Power-On Reset*, *debouncers* e decodificadores `HEX5..HEX0`:
+
+* **Pinagem e Área (`MAX 10 10M50DAF484C7G`):** `71 / 71` pinos oficiais validados sem divergências, `13.083 / 49.760` LEs (`26%`), `9.920` registradores (`20%`) e `0` latches reais.
+* **Temporização (Slow 1200mV 85C):** $F_{\max}$ = **`40,72 MHz`** (`cpu_clk` @ 25 MHz) / **`136,8 MHz`** (`MAX10_CLK1_50` @ 50 MHz), com **`TNS = 0,000 ns`** nos 3 *corners*.
+* **Guias dedicados:** consulte [`fpga/README.md`](fpga/README.md) (mapeamento de `SW[9:0]`, `KEY[1:0]`, `HEX5..0`, `LEDR[9:0]` e MMIO) e [`simulacao/README.md`](simulacao/README.md) (simulador visual no navegador e terminal).
+
 ---
 
 ## Ambiente de Desenvolvimento e Ferramental
@@ -191,5 +196,5 @@ Tempos reais calculados sobre $T_{\min}$ do Quartus ($22{,}07\text{ ns}$ para o 
 * **Síntese Lógica e Mapeamento FPGA:** Intel Quartus Prime Lite Edition (MAX 10 / DE10-Lite)
 * **Simulação Comportamental RTL:** Icarus Verilog (`iverilog`) e MARS 4.5
 * **Inspeção de Formas de Onda:** GTKWave
-* **Documentação Científica e Tipografia:** LaTeX (`IEEEtran` / Tectonic) e Typst
+* **Documentação Científica e Tipografia:** LaTeX (`IEEEtran` / Beamer via Tectonic)
 * **Ambiente de Engenharia e Pair Programming:** Google Antigravity
