@@ -24,7 +24,8 @@ module de10_lite_top #(
     parameter [31:0] LFSR_SEED                = 32'hACE1_BEEF,
     parameter SIM_MODE                        = 0,
     parameter DEBOUNCE_BITS                   = 20,
-    parameter DIV_WIDTH                       = 23
+    parameter DIV_WIDTH                       = 23,
+    parameter POR_BITS                        = 4
 ) (
     input  wire       MAX10_CLK1_50,
     input  wire [1:0] KEY,
@@ -112,6 +113,21 @@ module de10_lite_top #(
     wire       rand_mode   = sw_db[3];
     wire       show_cycles = sw_db[9];
 
+    // Power-On Reset (POR) automatico no boot (~15 ciclos @ 50 MHz)
+    reg [POR_BITS-1:0] por_cnt = {POR_BITS{1'b0}};
+    reg                por_rst = 1'b0;
+
+    always @(posedge MAX10_CLK1_50) begin
+        if (por_cnt != {POR_BITS{1'b1}}) begin
+            por_cnt <= por_cnt + {{(POR_BITS-1){1'b0}}, 1'b1};
+            por_rst <= 1'b1;
+        end else begin
+            por_rst <= 1'b0;
+        end
+    end
+
+    wire sys_rst = rst_db | por_rst;
+
     // ========================================================================
     // 2. GERADOR LFSR DE VETORES (50 MHz)
     // ========================================================================
@@ -123,7 +139,7 @@ module de10_lite_top #(
         .DEFAULT_VEC(DEFAULT_VEC)
     ) lfsr_inst (
         .clk_fast(MAX10_CLK1_50),
-        .rst_capture(rst_db),
+        .rst_capture(sys_rst),
         .rand_mode(rand_mode),
         .vec_bus(mmio_vec)
     );
@@ -143,7 +159,7 @@ module de10_lite_top #(
                                        (div_cnt[19:0] == 20'hFFFFF);
 
     always @(posedge MAX10_CLK1_50) begin
-        if (rst_db) begin
+        if (sys_rst) begin
             done_sync0  <= 1'b0;
             done_sync1  <= 1'b0;
             div_cnt     <= {DIV_WIDTH{1'b0}};
@@ -187,7 +203,7 @@ module de10_lite_top #(
         .MMIO_BASE_ADDR(MMIO_BASE_ADDR)
     ) soc_inst (
         .clk(cpu_clk),
-        .reset(rst_db),
+        .reset(sys_rst),
         .mmio_vec(mmio_vec),
         .pc(pc),
         .instr(instr),
@@ -216,8 +232,8 @@ module de10_lite_top #(
     wire [2:0] wr_idx = alu_result[4:2];
 
     integer k;
-    always @(posedge cpu_clk or posedge rst_db) begin
-        if (rst_db) begin
+    always @(posedge cpu_clk or posedge sys_rst) begin
+        if (sys_rst) begin
             done          <= 1'b0;
             in_sort_phase <= 1'b0;
             bcd0          <= 4'd0;

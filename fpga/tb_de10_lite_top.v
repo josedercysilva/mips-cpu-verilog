@@ -227,6 +227,36 @@ module tb_de10_lite_top;
         $display("============================================================================");
 
         // --------------------------------------------------------------------
+        // Cenario 0: Boot POR automatico sem apertar KEY[0]
+        // --------------------------------------------------------------------
+        wait_50m(25);
+        if (dut.por_rst !== 1'b0) begin
+            $display("[FALHA C0] por_rst nao baixou apos 25 ciclos: %b", dut.por_rst);
+            errors = errors + 1;
+        end
+        if (dut.soc_inst.reg_file_inst.registers[29] !== 32'd256) begin
+            $display("[FALHA C0] $sp nao inicializado via POR: %0d (esperado 256)",
+                     dut.soc_inst.reg_file_inst.registers[29]);
+            errors = errors + 1;
+        end
+        if (dut.soc_inst.pc !== 32'd0) begin
+            $display("[FALHA C0] pc nao zerado via POR: 0x%08h", dut.soc_inst.pc);
+            errors = errors + 1;
+        end
+        if ({decode_hex(HEX5), decode_hex(HEX4), decode_hex(HEX3),
+             decode_hex(HEX2), decode_hex(HEX1), decode_hex(HEX0)} !== 24'h958271) begin
+            $display("[FALHA C0] Displays no boot POR incorretos: %0h%0h%0h%0h%0h%0h",
+                     decode_hex(HEX5), decode_hex(HEX4), decode_hex(HEX3),
+                     decode_hex(HEX2), decode_hex(HEX1), decode_hex(HEX0));
+            errors = errors + 1;
+        end
+        if (LEDR[9] !== 1'b0) begin
+            $display("[FALHA C0] LEDR[9] esperado 0 no boot POR");
+            errors = errors + 1;
+        end
+        $display("  [C0 | BOOT POR     ] Sem KEY[0]: $sp=256, pc=0, HEX=[9 5 8 2 7 1] OK");
+
+        // --------------------------------------------------------------------
         // Cenario 1: Preview no Pause (SW[0]=0, SW[3]=0) e BCD zerado (SW[9]=1)
         // --------------------------------------------------------------------
         apply_sw(10'b00_0000_0000);
@@ -346,7 +376,7 @@ module tb_de10_lite_top;
 
         $display("============================================================================");
         if (errors == 0) begin
-            $display("[APROVADO] Todos os 4 cenarios da Fase 2 (de10_lite_top) passaram!");
+            $display("[APROVADO] Todos os 5 cenarios da Fase 2 (de10_lite_top) passaram!");
             $finish;
         end else begin
             $display("[REPROVADO] Encontrados %0d erros.", errors);
