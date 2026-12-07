@@ -1,7 +1,12 @@
 SHELL := /usr/bin/env bash
 
-PYTHON   ?= python3
-ROOT_DIR := $(abspath ..)
+PYTHON          ?= python3
+ROOT_DIR        := $(abspath ..)
+QUARTUS_BIN_DIR ?=
+export QUARTUS_BIN_DIR
+QUARTUS_RUN     := $(ROOT_DIR)/scripts/quartus_env.sh
+QUARTUS_DIR     := $(ROOT_DIR)/quartus
+QUARTUS_REV     := mips_de10_lite
 
 SRC_RTL := \
 	src/datapath/pc.v \
@@ -31,7 +36,7 @@ IVERILOG_INC := \
 	-I src/pipeline \
 	-I src/hazard
 
-.PHONY: all help check-python firmware test-soc test-top test waves-soc waves-top clean
+.PHONY: all help check-python firmware test-soc test-top test waves-soc waves-top map build sta pgm clean
 
 all: test
 
@@ -43,6 +48,10 @@ help:
 	@echo "  make test       - Executa toda a suíte de testes da camada FPGA"
 	@echo "  make waves-soc  - Abre tb_mips_pipeline_soc.vcd no GTKWave"
 	@echo "  make waves-top  - Abre tb_de10_lite_top.vcd no GTKWave"
+	@echo "  make map        - Executa Analise e Elaboracao no Quartus ($(QUARTUS_REV))"
+	@echo "  make build      - Sintese completa no Quartus (map -> fit -> asm -> sta)"
+	@echo "  make sta        - Executa somente Timing Analyzer (quartus_sta)"
+	@echo "  make pgm        - Grava output_files/$(QUARTUS_REV).sof na DE10-Lite via USB-Blaster"
 	@echo "  make clean      - Remove artefatos compilados (.vvp e .vcd)"
 	@echo ""
 	@echo "Requisitos: Python 3.7+ (apenas biblioteca padrão, sem .venv) e Icarus Verilog (iverilog/vvp)."
@@ -106,6 +115,41 @@ waves-soc: tb_mips_pipeline_soc.vcd
 
 waves-top: tb_de10_lite_top.vcd
 	@gtkwave tb_de10_lite_top.vcd
+
+map: sort_fpga_soc.bin
+	@mkdir -p "$(QUARTUS_DIR)/fpga"
+	@cp sort_fpga_soc.bin "$(QUARTUS_DIR)/fpga/sort_fpga_soc.bin"
+	@echo "==> [$(QUARTUS_REV)] Analise e Elaboracao (quartus_map)..."
+	@cd "$(QUARTUS_DIR)" && "$(QUARTUS_RUN)" quartus_map $(QUARTUS_REV) --analysis_and_elaboration
+
+build: sort_fpga_soc.bin
+	@mkdir -p "$(QUARTUS_DIR)/fpga"
+	@cp sort_fpga_soc.bin "$(QUARTUS_DIR)/fpga/sort_fpga_soc.bin"
+	@cd "$(QUARTUS_DIR)" && \
+		echo "==> [$(QUARTUS_REV)] [1/4] Analise e Sintese (quartus_map)..." && \
+		"$(QUARTUS_RUN)" quartus_map $(QUARTUS_REV) && \
+		echo "==> [$(QUARTUS_REV)] [2/4] Mapeamento e Roteamento (quartus_fit)..." && \
+		"$(QUARTUS_RUN)" quartus_fit $(QUARTUS_REV) && \
+		echo "==> [$(QUARTUS_REV)] [3/4] Geracao do Bitstream .sof (quartus_asm)..." && \
+		"$(QUARTUS_RUN)" quartus_asm $(QUARTUS_REV) && \
+		echo "==> [$(QUARTUS_REV)] [4/4] Analise Temporal Estatica (quartus_sta)..." && \
+		"$(QUARTUS_RUN)" quartus_sta $(QUARTUS_REV)
+	@echo "[OK] Bitstream gerado em quartus/output_files/$(QUARTUS_REV).sof"
+
+sta:
+	@echo "==> [$(QUARTUS_REV)] Executando Timing Analyzer (quartus_sta)..."
+	@cd "$(QUARTUS_DIR)" && "$(QUARTUS_RUN)" quartus_sta $(QUARTUS_REV)
+
+pgm:
+	@if [ ! -f "$(QUARTUS_DIR)/output_files/$(QUARTUS_REV).sof" ]; then \
+		echo "[ERRO] Bitstream nao encontrado em quartus/output_files/$(QUARTUS_REV).sof"; \
+		echo "       Execute antes: make -C fpga build"; \
+		exit 1; \
+	fi
+	@echo "Verificando conexao JTAG com a placa DE10-Lite..."
+	@"$(QUARTUS_RUN)" jtagconfig
+	@echo "Gravando bitstream na placa DE10-Lite..."
+	@cd "$(QUARTUS_DIR)" && "$(QUARTUS_RUN)" quartus_pgm -m jtag -c 1 -o "p;output_files/$(QUARTUS_REV).sof"
 
 clean:
 	@rm -f *.vvp *.vcd
