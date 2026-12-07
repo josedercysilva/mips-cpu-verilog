@@ -16,7 +16,7 @@ quartus/incremental_db/
 quartus/output_files/
 quartus/simulation/
 quartus/assembly-mips/
-quartus/fpga/
+fpga/quartus/fpga/
 monociclo/quartus/assembly-mips/
 db/
 incremental_db/

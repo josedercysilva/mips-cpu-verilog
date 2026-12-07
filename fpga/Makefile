@@ -5,7 +5,7 @@ ROOT_DIR        := $(abspath ..)
 QUARTUS_BIN_DIR ?=
 export QUARTUS_BIN_DIR
 QUARTUS_RUN     := $(ROOT_DIR)/scripts/quartus_env.sh
-QUARTUS_DIR     := $(ROOT_DIR)/quartus
+QUARTUS_DIR     := $(abspath quartus)
 QUARTUS_REV     := mips_de10_lite
 
 SRC_RTL := \
@@ -51,7 +51,7 @@ help:
 	@echo "  make map        - Executa Analise e Elaboracao no Quartus ($(QUARTUS_REV))"
 	@echo "  make build      - Sintese completa no Quartus (map -> fit -> asm -> sta)"
 	@echo "  make sta        - Executa somente Timing Analyzer (quartus_sta)"
-	@echo "  make pgm        - Grava output_files/$(QUARTUS_REV).sof na DE10-Lite via USB-Blaster"
+	@echo "  make pgm        - Grava fpga/quartus/output_files/$(QUARTUS_REV).sof na DE10-Lite via USB-Blaster"
 	@echo "  make clean      - Remove artefatos compilados (.vvp e .vcd)"
 	@echo ""
 	@echo "Requisitos: Python 3.7+ (apenas biblioteca padrão, sem .venv) e Icarus Verilog (iverilog/vvp)."
@@ -134,7 +134,7 @@ build: sort_fpga_soc.bin
 		"$(QUARTUS_RUN)" quartus_asm $(QUARTUS_REV) && \
 		echo "==> [$(QUARTUS_REV)] [4/4] Analise Temporal Estatica (quartus_sta)..." && \
 		"$(QUARTUS_RUN)" quartus_sta $(QUARTUS_REV)
-	@echo "[OK] Bitstream gerado em quartus/output_files/$(QUARTUS_REV).sof"
+	@echo "[OK] Bitstream gerado em fpga/quartus/output_files/$(QUARTUS_REV).sof"
 
 sta:
 	@echo "==> [$(QUARTUS_REV)] Executando Timing Analyzer (quartus_sta)..."
@@ -142,7 +142,7 @@ sta:
 
 pgm:
 	@if [ ! -f "$(QUARTUS_DIR)/output_files/$(QUARTUS_REV).sof" ]; then \
-		echo "[ERRO] Bitstream nao encontrado em quartus/output_files/$(QUARTUS_REV).sof"; \
+		echo "[ERRO] Bitstream nao encontrado em fpga/quartus/output_files/$(QUARTUS_REV).sof"; \
 		echo "       Execute antes: make -C fpga build"; \
 		exit 1; \
 	fi

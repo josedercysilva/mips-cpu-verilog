@@ -73,8 +73,12 @@ Para conformidade estrita com o roteiro da disciplina e o código C/Assembly ofi
 ---
 
 ## 6. Fluxo de Trabalho, Versionamento e Git
-- **Proibição de Comandos Git sem Autorização Expressa:** **NÃO execute nenhum comando `git`** (incluindo `status`, `diff`, `log`, `add`, `commit`, `checkout`, `switch`, `branch`, `merge`, `rebase`, `reset`, `restore`, `clean`, `push`, etc.) **sem autorização expressa do usuário**, ainda que operando em modo de autonomia total.
-  - **Motivo:** o usuário utiliza o Git manualmente junto ao Antigravity como ferramenta principal para depurar, revisar diffs e acompanhar todas as alterações.
+- **Política de Git em 3 Níveis:**
+  - **Nível 1 — Permitido (somente leitura / inspeção):** `git status`, `git diff`, `git log`, `git show`, `git branch` *(apenas listagem)*, `git tag -l`, `git remote -v`, `git show-ref`, `git ls-tree`, `git merge-base`, `git rev-parse`, `git check-ignore` e flags `-h`/`--help`.
+  - **Nível 2 — Permitido para testes (sem mutação do repositório):** *dry-runs* somente-leitura (`git merge-base --is-ancestor`, `git merge-tree --write-tree`, `git apply --check`) ou testes descartáveis fora do repositório (ex.: em `/tmp/`), **nunca** alterando o estado do repositório real (`stash`, `checkout` ou branch temporária).
+  - **Nível 3 — Estritamente proibido sem autorização expressa (qualquer mutação):** `add`, `commit`, `checkout`, `switch`, `branch` *(criar/apagar/renomear)*, `merge`, `rebase`, `cherry-pick`, `reset`, `restore`, `revert`, `stash`, `clean`, `tag` *(criar/apagar/forçar)*, `rm`, `mv`, `push`, `pull`, `fetch`, `remote` *(add/set-url/remove)*.
+  - **Padrão de Comandos Sugeridos ao Usuário:** Sempre consultar o estado real via Nível 1 antes de sugerir comandos de `commit`, `merge` ou `tag`; usar sempre `-m '...'` com aspas simples (nunca heredoc `<<'EOF'`); e nunca incluir `notas/` nem artefatos gerados (`.vcd`, `.vvp`, `build/`, `quartus/output_files/`, `fpga/quartus/output_files/`, `fpga/quartus/fpga/`, `*.sof`).
+  - **Motivo:** o usuário utiliza o Git manualmente junto ao Antigravity como ferramenta principal para depurar, revisar diffs e manter controle total sobre todas as alterações no repositório.
 - **Gestão do Repositório (José Dercy):**
   - **Branch Protection:** Proibido push direto na branch `main`. Todo desenvolvimento deve ocorrer em branches de funcionalidade e ser integrado via Pull Request (PR).
   - **Contratos de Interface (Skeletons):** O desenvolvimento de qualquer módulo inicia pela definição das portas (`input`, `output`) e parâmetros (`DATA_WIDTH`, etc.) antes da implementação da lógica interna.
