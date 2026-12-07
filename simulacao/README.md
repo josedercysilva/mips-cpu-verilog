@@ -1,4 +1,4 @@
-# Simulação ao Vivo da Terasic DE10-Lite (`notas/simulacao/`)
+# Simulação ao Vivo da Terasic DE10-Lite (`simulacao/`)
 
 Este diretório simula **fielmente ao RTL real** (`src/mips_pipeline_top.v`) como os **6 displays de 7 segmentos (`HEX5..HEX0`)** e os **10 LEDs (`LEDR[9:0]`)** da placa Terasic DE10-Lite se comportam ao vivo durante a ordenação de 6 dígitos (`0..9`) via *Bubble Sort* sem `nop`s.
 
@@ -8,7 +8,7 @@ Este diretório simula **fielmente ao RTL real** (`src/mips_pipeline_top.v`) com
 
 ## Uso Rápido via `Makefile`
 
-Você pode executar diretamente da raiz do projeto com `make -C notas/simulacao <alvo>` ou entrar na pasta (`cd notas/simulacao`) e rodar `make <alvo>`:
+Você pode executar diretamente da raiz do projeto com `make -C simulacao <alvo>` ou entrar na pasta (`cd simulacao`) e rodar `make <alvo>`:
 
 | Comando | O que faz |
 | :--- | :--- |
@@ -31,6 +31,7 @@ Você pode executar diretamente da raiz do projeto com `make -C notas/simulacao 
 
 ### Arquivos-fonte (prontos para versionamento)
 * `Makefile` — Orquestração direta de simulação, presets, visualização e limpeza.
+* `.gitignore` — Ignora artefatos gerados localmente (`make clean`) sem poluir o repositório.
 * `rodar_simulacao.sh` — Pipeline completo: monta firmware $\to$ `iverilog` $\to$ `vvp` $\to$ `gerar_trace_web.py`.
 * `montar_sort_fpga.py` — Gera `sort_fpga.s`, `sort_fpga.bin` e `disasm_map.json` (16 instruções da ISA, sem `nop`s).
 * `seven_seg_decoder.v` — Decodificador parametrizado de 7 segmentos + `dp` ativo-baixo da DE10-Lite.

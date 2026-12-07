@@ -475,7 +475,7 @@
       const trace = window.MIPS_FPGA_TRACE;
       if (!trace || !trace.frames || trace.frames.length === 0) {
         document.getElementById("subtitle").textContent =
-          "Erro: trace_data.js nao encontrado. Execute bash notas/simulacao/rodar_simulacao.sh";
+          "Erro: trace_data.js nao encontrado. Execute make -C simulacao run";
         return;
       }
 

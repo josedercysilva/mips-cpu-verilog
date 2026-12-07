@@ -23,7 +23,7 @@ module tb_de10_lite_sim;
         .DATA_WIDTH(32),
         .ADDR_WIDTH(32),
         .MEM_DEPTH(256),
-        .INIT_FILE("notas/simulacao/sort_fpga.bin"),
+        .INIT_FILE("simulacao/sort_fpga.bin"),
         .HALT_PC(32'h0000003C),
         .SORT_PC(32'h00000040),
         .SIM_MODE(1)
@@ -68,12 +68,12 @@ module tb_de10_lite_sim;
     integer i;
 
     initial begin
-        $dumpfile("notas/simulacao/de10_lite_sim.vcd");
+        $dumpfile("simulacao/de10_lite_sim.vcd");
         $dumpvars(0, tb_de10_lite_sim);
 
-        fd = $fopen("notas/simulacao/trace_raw.csv", "w");
+        fd = $fopen("simulacao/trace_raw.csv", "w");
         if (fd == 0) begin
-            $display("[ERRO] Nao foi possivel abrir notas/simulacao/trace_raw.csv");
+            $display("[ERRO] Nao foi possivel abrir simulacao/trace_raw.csv");
             $finish(1);
         end
 

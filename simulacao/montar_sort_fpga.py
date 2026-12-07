@@ -2,9 +2,9 @@
 """Montador e gerador do firmware bare-metal sort_fpga para a placa DE10-Lite.
 
 Gera:
-  - notas/simulacao/sort_fpga.s   (Assembly MIPS sem NOPs artificiais)
-  - notas/simulacao/sort_fpga.bin (Binario 32 bits para $readmemb)
-  - notas/simulacao/disasm_map.json (Mapa PC -> instrucao/rotulo)
+  - simulacao/sort_fpga.s   (Assembly MIPS sem NOPs artificiais)
+  - simulacao/sort_fpga.bin (Binario 32 bits para $readmemb)
+  - simulacao/disasm_map.json (Mapa PC -> instrucao/rotulo)
 """
 
 from __future__ import annotations

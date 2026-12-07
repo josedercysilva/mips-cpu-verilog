@@ -62,13 +62,8 @@ trace_data.js trace_fpga.json de10_lite_sim.vcd:
 	@$(MAKE) --no-print-directory check-python
 	@PYTHON="$(PYTHON)" ./rodar_simulacao.sh $(VEC)
 
-web: trace_data.js
-	@if command -v xdg-open >/dev/null 2>&1; then \
-		xdg-open "$(CURDIR)/simulador_de10_lite.html" >/dev/null 2>&1 || \
-		echo "Abra manualmente no navegador: $(CURDIR)/simulador_de10_lite.html"; \
-	else \
-		echo "Abra no navegador: $(CURDIR)/simulador_de10_lite.html"; \
-	fi
+web: check-python trace_data.js
+	@$(PYTHON) -c "import pathlib, webbrowser; p = pathlib.Path('simulador_de10_lite.html').resolve().as_uri(); ok = webbrowser.open(p); print('Abrindo no navegador:' if ok else 'Abra no navegador:', p)"
 
 terminal: check-python trace_fpga.json
 	@$(PYTHON) simular_terminal.py --swaps-only --fps $(FPS)

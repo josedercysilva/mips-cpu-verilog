@@ -17,7 +17,7 @@ module de10_lite_top #(
     parameter DATA_WIDTH = 32,
     parameter ADDR_WIDTH = 32,
     parameter MEM_DEPTH  = 256,
-    parameter INIT_FILE  = "notas/simulacao/sort_fpga.bin",
+    parameter INIT_FILE  = "simulacao/sort_fpga.bin",
     parameter HALT_PC    = 32'h0000003C,
     parameter SORT_PC    = 32'h00000040,
     parameter SIM_MODE   = 1
