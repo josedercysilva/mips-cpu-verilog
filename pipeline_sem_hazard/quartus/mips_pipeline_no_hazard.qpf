@@ -1,0 +1,2 @@
+QUARTUS_VERSION = "19.1.0 Lite Edition"
+PROJECT_REVISION = "mips_pipeline_no_hazard"
