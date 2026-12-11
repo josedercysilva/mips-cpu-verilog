@@ -1,0 +1,14 @@
+\section{Evolução Arquitetural do Processador}
+
+\subsection{Monociclo com Jumps}
+% TODO: Blocos parametrizados (ALU, RegFile, memórias Harvard, controle, muxes, somadores, PC) em monociclo/.
+% TODO: Inserir Figura 1 — Datapath Monociclo (000-figuras/mips-monociclo.pdf).
+
+\subsection{Pipeline de 5 Estágios sem Controle de Hazards}
+% TODO: Os 4 registradores entre estágios (IF/ID, ID/EX, EX/MEM, MEM/WB), falha do sort.bin original e soluções em software (sort_nops.bin e sort_reordenado.bin) em pipeline_sem_hazard/.
+% TODO: Nota de transparência: variante isolada em pipeline_sem_hazard/ a pedido do professor.
+% TODO: Inserir Quadro de código 3-em-1 (original | com nop | reordenado) e Gráfico A (composição estática: 49 / 84 / 97).
+
+\subsection{Pipeline com Controle de Hazards}
+% TODO: Forwarding Unit (EX/MEM e MEM/WB), bypass WB->ID, Hazard Detection Unit (Load-Use stall) e flush em desvios/saltos (beq/bne/j/jal/jr) em src/.
+% TODO: Inserir Figura 2 — Pipeline completo com unidades da Etapa 4 destacadas em cor (e trecho opcional de Verilog parametrizado).
