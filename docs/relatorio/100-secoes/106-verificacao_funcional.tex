@@ -1,0 +1,80 @@
+\section{Verificação Funcional}\label{sec:verificacao}
+
+\subsection{Testbenches e Verificação Formal}
+Em conformidade com a rubrica de validação de todos os blocos funcionais, cada módulo parametrizado possui sua bancada de teste unitária em \textit{Icarus Verilog} com geração de formas de onda (\texttt{.vcd}). A suíte completa de regressão (\texttt{make test-all}) abrange as 14 bancadas do núcleo com controle de \textit{hazards} (\texttt{tb/}), além das suítes da camada FPGA (\texttt{fpga/tb/}), do \textit{baseline} monociclo (\texttt{monociclo/tb/}), da variante sem controle de \textit{hazards} (\texttt{pipeline\_sem\_hazard/}) e das propriedades formais SVA (\texttt{formal\_test/}) verificadas com \textit{Yosys}. A Tabela~\ref{tab:cobertura} consolida a cobertura obtida.
+
+\begin{table*}[!t]
+\caption{Cobertura de Verificação Funcional por Arquitetura e Camada de Projeto}
+\label{tab:cobertura}
+\centering
+\footnotesize
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{7.6cm}ll@{}}
+\toprule
+\textbf{Arquitetura / Camada} & \textbf{Escopo dos Testes Realizados} & \textbf{Diretório} & \textbf{Status} \\
+\midrule
+Monociclo (Entrega 2) & Validação do \textit{datapath} completo, saltos e \texttt{sort.bin} (155 ciclos) & \texttt{monociclo/tb/} & \textbf{PASS} \\
+Pipeline s/ Hazards (Entrega 3) & \texttt{sort.bin} original (\textit{timeout} 2010 cyc); \texttt{sort\_nops} e \texttt{sort\_reordenado} & \texttt{pipeline\_sem\_hazard/} & \textbf{FAIL / PASS} \\
+Pipeline c/ Hazards (14 bancadas) & ALU, RegFile, PC, somadores, muxes, \textit{SignExt}, 4 barreiras, \textit{Control}, \textit{Forwarding}, \textit{Hazard Detect}, ROM/RAM e Top-Level & \texttt{tb/} & \textbf{PASS (14/14)} \\
+Camada FPGA (DE10-Lite) & Fase 1: SoC MMIO + LFSR (4/4); Fase 2: \textit{wrapper} 71 pinos + POR/BCD (5/5) & \texttt{fpga/tb/} & \textbf{PASS (9/9)} \\
+Verificação Formal (SVA) & Invariantes de \texttt{\$zero}, \textit{stall}, \textit{flush} e controle via \textit{Yosys} & \texttt{formal\_test/} & \textbf{PASS} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+A Tabela~\ref{tab:blocos} detalha, para cada bloco funcional do núcleo com controle de \textit{hazards}, o estágio em que atua, sua função, os parâmetros que o configuram, a bancada de teste correspondente e os casos verificados. Todas as bancadas são autoverificáveis: comparam as saídas do módulo com os valores esperados, contam os erros e só reportam \textbf{PASS} quando nenhum caso falha. Cada execução também gera o arquivo \texttt{.vcd} correspondente em \texttt{build/} para inspeção no GTKWave.
+
+\begin{table*}[!t]
+\caption{Blocos Funcionais do Núcleo (\texttt{src/}), Parâmetros e Testes Unitários Realizados}
+\label{tab:blocos}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.4cm}c@{}}
+\toprule
+\textbf{Estágio} & \textbf{Módulo} & \textbf{Função} & \textbf{Parâmetros} & \textbf{Testbench} & \textbf{Casos verificados} & \textbf{Resultado} \\
+\midrule
+IF & \texttt{pc} & Registrador do PC com \textit{enable} (\textit{stall}) & \texttt{DATA\_WIDTH} & \texttt{tb\_datapath\_aux}$^{\dagger}$ & Reset assíncrono, avanço, retenção em \textit{stall} de vários ciclos, retomada & PASS \\
+IF & \texttt{adder} & PC+4 e alvo de desvio & \texttt{DATA\_WIDTH} & \texttt{tb\_datapath\_aux}$^{\dagger}$ & Soma simples e com complemento de dois & PASS \\
+IF & \texttt{instr\_mem} & ROM de instruções (\texttt{\$readmemb}) & \texttt{DATA\_WIDTH}, \texttt{ADDR\_WIDTH}, \texttt{MEM\_DEPTH}, \texttt{INIT\_FILE} & \texttt{tb\_instr\_mem} & Leitura de 5 palavras alinhadas & PASS (5/5) \\
+IF/ID & \texttt{pipe\_if\_id} & Barreira IF/ID & \texttt{DATA\_WIDTH}, \texttt{ADDR\_WIDTH} & \texttt{tb\_pipe\_if\_id} & Reset, carga, retenção em \textit{stall}, \textit{flush}, prioridade do \textit{flush} sobre o \textit{stall} & PASS (9/9) \\
+\midrule
+ID & \texttt{control\_unit}, \texttt{main\_control}, \texttt{alu\_control} & Decodificação de \textit{opcode} e \texttt{funct} (Tabela~\ref{tab:controle}) & \texttt{OPCODE\_WIDTH}, \texttt{FUNCT\_WIDTH}, \texttt{ALU\_OP\_WIDTH}, \texttt{ALU\_CTRL\_WIDTH} & \texttt{tb\_control\_unit} & Sinais de controle das 16 instruções da ISA & PASS (16/16) \\
+ID & \texttt{reg\_file} & Banco de 32 registradores com \textit{bypass} WB$\rightarrow$ID & \texttt{DATA\_WIDTH}, \texttt{NUM\_REGS}, \texttt{ADDR\_WIDTH} & \texttt{tb\_reg\_file} & \texttt{\$zero} constante, escrita e leitura, bloqueio com \texttt{reg\_write} $= 0$, \texttt{\$ra} & PASS (6/6) \\
+ID & \texttt{sign\_extend} & Extensão de sinal 16$\rightarrow$32 bits & \texttt{IN\_WIDTH}, \texttt{OUT\_WIDTH} & \texttt{tb\_datapath\_aux}$^{\dagger}$ & Imediatos positivo, negativo e \texttt{0x8000} & PASS \\
+ID & \texttt{hazard\_detection\_unit} & Detecção \textit{Load-Use} e geração de \textit{stall} & \texttt{REG\_ADDR\_WIDTH} & \texttt{tb\_hazard\_detection\_unit} & Sem perigo, \textit{Load-Use} em \texttt{rs}, \texttt{rt} e ambos, \texttt{MemRead} $= 0$, \texttt{\$zero}, entrada e saída do \textit{stall} & PASS (9/9) \\
+ID/EX & \texttt{pipe\_id\_ex} & Barreira ID/EX & \texttt{DATA\_WIDTH}, \texttt{ADDR\_WIDTH}, \texttt{REG\_ADDR\_WIDTH}, \texttt{ALU\_OP\_WIDTH} & \texttt{tb\_pipe\_id\_ex} & Reset, carga tipo R e \texttt{shamt}, bolha por \textit{flush}, congelamento, prioridade do \textit{flush} & PASS (7/7) \\
+\midrule
+EX & \texttt{alu} & ULA de 7 operações com flag \texttt{zero} & \texttt{DATA\_WIDTH}, \texttt{ALU\_CTRL\_WIDTH} & \texttt{tb\_alu} & \texttt{and}, \texttt{or}, \texttt{add}, \texttt{sub}, \texttt{slt} com e sem sinal negativo, \texttt{nor}, \texttt{sll}, flag \texttt{zero} & PASS (14/14) \\
+EX & \texttt{forwarding\_unit} & Adiantamento de EX/MEM e MEM/WB para a ULA & \texttt{REG\_ADDR\_WIDTH} & \texttt{tb\_forwarding\_unit} & EX/MEM e MEM/WB em \texttt{rs} e \texttt{rt}, prioridade de EX/MEM, \texttt{\$zero}, \texttt{RegWrite} $= 0$, adiantamento misto & PASS (9/9) \\
+EX & \texttt{mux2to1}, \texttt{mux3to1}, \texttt{mux4to1} & Seleção de operandos, \textit{Fwd A/B}, PC e WB & \texttt{DATA\_WIDTH} & \texttt{tb\_datapath\_aux}$^{\dagger}$ & Todas as entradas de seleção & PASS \\
+EX/MEM & \texttt{pipe\_ex\_mem} & Barreira EX/MEM & \texttt{DATA\_WIDTH}, \texttt{ADDR\_WIDTH}, \texttt{REG\_ADDR\_WIDTH} & \texttt{tb\_pipe\_ex\_mem} & Reset, cargas tipo R, \texttt{sw}, \texttt{beq} e PC+4 de \texttt{jal}, \textit{flush}, congelamento & PASS (8/8) \\
+\midrule
+MEM & \texttt{data\_mem} & RAM de dados com escrita síncrona & \texttt{DATA\_WIDTH}, \texttt{ADDR\_WIDTH}, \texttt{MEM\_DEPTH} & \texttt{tb\_data\_mem} & Escrita e leitura, bloqueio com \texttt{mem\_read} e \texttt{mem\_write} $= 0$, vários endereços & PASS (4/4) \\
+MEM/WB & \texttt{pipe\_mem\_wb} & Barreira MEM/WB & \texttt{DATA\_WIDTH}, \texttt{ADDR\_WIDTH}, \texttt{REG\_ADDR\_WIDTH} & \texttt{tb\_pipe\_mem\_wb} & Reset, resultado da ULA, dado da RAM, PC+4 de \texttt{jal}, \textit{flush}, congelamento & PASS (7/7) \\
+\midrule
+Todos & \texttt{mips\_pipeline\_top} & Integração dos 19 módulos & \texttt{DATA\_WIDTH}, \texttt{ADDR\_WIDTH}, \texttt{MEM\_DEPTH}, \texttt{INIT\_FILE} & \texttt{tb\_mips\_pipeline\_top}, \texttt{tb\_pipeline\_isa\_hazards} & \texttt{sort.bin} com RAM ordenada; \texttt{teste\_isa.bin} e \texttt{teste\_hazards.bin} com 20 verificações na RAM & PASS (20/20) \\
+\bottomrule
+\multicolumn{7}{@{}p{0.97\textwidth}@{}}{\scriptsize $^{\dagger}$\texttt{tb\_datapath\_aux} reúne os módulos auxiliares (\texttt{pc}, \texttt{adder}, \texttt{sign\_extend} e multiplexadores) e executa 20 casos, todos aprovados.}
+\end{tabular}
+\end{table*}
+
+\subsection{Simulação Integrada e Formas de Onda}
+No nível integrado (\texttt{tb\_mips\_pipeline\_top.v}), o processador foi validado com três \textit{firmwares} \textit{bare-metal}: \texttt{sort.bin} (ordenação completa), \texttt{teste\_isa.bin} (cobertura das 16 instruções) e \texttt{teste\_hazards.bin} (estresse de \textit{forwarding}, proteção de \texttt{\$zero}, \textit{Load-Use}, \textit{flushes}, retorno imediato \texttt{jal} $\rightarrow$ \texttt{jr \$ra} e recursão dupla com \texttt{fib(7)}).
+
+A Fig.~\ref{fig:waveform} apresenta um recorte temporal real extraído de \texttt{build/pipeline\_top.vcd} entre os ciclos \texttt{c31} e \texttt{c40}. Observa-se o sinal \texttt{stall = 1} no ciclo \texttt{c34}, congelando \texttt{if\_pc} em \texttt{0x0054} por um ciclo devido a um perigo \textit{Load-Use}, os adiantamentos simultâneos via \texttt{forward\_a/b} (\texttt{10} de \texttt{EX/MEM} e \texttt{01} de \texttt{MEM/WB}) entre \texttt{c32} e \texttt{c37}, e o pulso \texttt{if\_id\_flush = 1} no ciclo \texttt{c40} durante a chamada \texttt{jal swap}.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{000-figuras/fig3_waveform_hazard.pdf}
+\caption{Formas de onda extraídas de \texttt{pipeline\_top.vcd} (ciclos \texttt{c31} a \texttt{c40}): atuação conjunta de \textit{Load-Use stall}, \textit{forwarding} e \textit{flush}.}
+\label{fig:waveform}
+\end{figure}
+
+Ao término dos 205 ciclos da simulação do \texttt{sort.bin} (incluindo o prólogo de inicialização), a Fig.~\ref{fig:ram} comprova a transformação integral do vetor na memória \texttt{data\_mem} de \texttt{[88, 15, 42, 7, 99]} para \texttt{[7, 15, 42, 88, 99]}, com registro de 11 \textit{stalls}, 22 \textit{flushes} e 91 adiantamentos.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{000-figuras/fig4_ram_final.pdf}
+\caption{Estado inicial e final da memória RAM (\texttt{data\_mem}, endereços \texttt{0x00}--\texttt{0x10}) após execução do \texttt{sort.bin} no \textit{pipeline} com controle de \textit{hazards}.}
+\label{fig:ram}
+\end{figure}

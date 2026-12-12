@@ -4,10 +4,10 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-MAIN_TEX="relatorio_segunda_entrega.tex"
-PDF_OUT="relatorio_segunda_entrega.pdf"
+MAIN_TEX="relatorio_entrega_final.tex"
+PDF_OUT="relatorio_entrega_final.pdf"
 
-echo "=== Compilando relatório da Entrega 2 (IEEE) com Tectonic ==="
+echo "=== Compilando relatório da Entrega Final (IEEE) com Tectonic ==="
 tectonic "$MAIN_TEX"
 
 if [ -f "$PDF_OUT" ]; then

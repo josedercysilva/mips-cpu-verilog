@@ -1,0 +1,71 @@
+\section{Metodologia, Plataforma e Gerenciamento}\label{sec:metodologia}
+
+\subsection{Plataforma de Desenvolvimento e Cadeia de Ferramentas}
+Todo o desenvolvimento do projeto foi conduzido em ambiente Linux Manjaro, utilizando um fluxo de trabalho automatizado por \textit{Makefiles} modulares (\texttt{GNU Make}) para padronizar simulação, geração de métricas e síntese física. A suíte principal de engenharia de \textit{hardware} é composta pelo compilador e simulador RTL \textit{Icarus Verilog} (\texttt{iverilog}) \cite{icarus_verilog} e pelo ambiente \textit{Intel Quartus Prime Lite} 19.1 \cite{intel_quartus_handbook}, direcionado à placa Terasic DE10-Lite equipada com a FPGA Intel MAX 10 (\texttt{10M50DAF484C7G}) \cite{terasic_de10_lite_user_manual}.
+
+Para inspeção temporal minuciosa de sinais (\texttt{.vcd}), empregou-se o \textit{GTKWave}. Embora usado de forma seletiva, o visualizador de formas de onda foi decisivo em pontos críticos de depuração nos quais falhas sutis de temporização ou de controle não eram facilmente isoláveis apenas por registros textuais. Complementarmente, utilizou-se o \textit{Yosys} em verificações formais (\textit{model checking}) de propriedades do núcleo.
+
+Na edição de código e documentação, a equipe utilizou inicialmente o \textit{Visual Studio Code}, migrando posteriormente para o ambiente \textit{Antigravity IDE/App}, com apoio pontual de editores leves (\textit{Neovim} e \textit{Kate}). Este relatório técnico foi redigido em \LaTeX{} no padrão IEEE e compilado com o motor \textit{Tectonic}.
+
+\subsection{Versionamento e Governança}
+Dado o crescimento gradual da base de código entre as três arquiteturas e os módulos de integração em FPGA, o sistema de controle de versão \textit{Git} foi adotado de forma intensiva não apenas para histórico, mas como ferramenta central de auditoria e gestão técnica (via inspeção contínua com \texttt{git diff}). Por política explícita de governança, o ambiente assistido (\textit{Antigravity}) foi estritamente proibido de executar comandos mutantes no repositório, mantendo toda a seleção de arquivos, revisão de alterações e criação de \textit{commits} sob controle manual dos autores.
+
+A integração de código no \textit{GitHub} seguiu regras de proteção de \textit{branch} (\textit{branch protection rules}) na \texttt{main}, exigindo revisão por \textit{Pull Request} (PR) antes de qualquer mesclagem.
+
+
+\subsection{Métricas de Desempenho e Telemetria do \textit{Pipeline}}\label{subsec:metricas}
+A comparação entre as arquiteturas (Seção~\ref{sec:resultados}) usa métricas clássicas de avaliação de processadores \cite{patterson_mips, hennessy_patterson_2019}, todas extraídas automaticamente (\texttt{make benchmark}). As métricas de ciclos vêm do \textit{testbench} \texttt{tb/tb\_benchmark\_comparativo.v}, que simula o Monociclo e o \textit{Pipeline} com o mesmo \textit{firmware} e o mesmo critério de parada: RAM ordenada ou retorno ao endereço \texttt{0x0} via \texttt{jr \$ra} no \texttt{sort.bin}, e assinatura de sucesso na memória em \texttt{teste\_isa.bin} e \texttt{teste\_hazards.bin}. As métricas temporais combinam esses ciclos com a frequência máxima obtida no \textit{Timing Analyzer} do Quartus no modelo de pior caso \textit{Slow 1200 mV 85~$^\circ$C} \cite{intel_quartus_handbook}. A Tabela~\ref{tab:metricas} resume as definições.
+
+\subsubsection{CPI e IPC}
+O CPI (\textit{Cycles Per Instruction}) mede quantos ciclos de relógio são gastos, em média, por instrução útil, e o IPC (\textit{Instructions Per Cycle}) é o seu inverso, ou seja, a vazão do processador \cite{patterson_mips}. No Monociclo, cada instrução é concluída em exatamente um ciclo (CPI $= 1$). Por isso, a contagem de ciclos do Monociclo até o critério de parada é usada como o número de instruções úteis executadas, $N_{\text{instr}} = C_{\text{mono}}$. O CPI do \textit{pipeline} é então calculado como $C_{\text{pipe}}/N_{\text{instr}}$. Em um \textit{pipeline} ideal de $k$ estágios, após o preenchimento inicial de $k-1$ ciclos, uma instrução é concluída por ciclo (CPI $\rightarrow 1$). Na prática, cada perigo acrescenta ciclos de penalidade \cite{patterson_mips, hennessy_patterson_2019}:
+\begin{equation}
+\text{CPI}_{\text{pipe}} = \text{CPI}_{\text{ideal}} + \frac{\text{ciclos de penalidade}}{N_{\text{instr}}}.
+\label{eq:cpi}
+\end{equation}
+Nas variantes sem controle em \textit{hardware} (Tabela~\ref{tab:sort}), o mesmo denominador ($N_{\text{instr}} = 155$) é mantido. Assim, os \texttt{nop}s inseridos pelo \textit{software} não contam como trabalho útil e aparecem como aumento do CPI efetivo.
+
+\subsubsection{Tempo de execução e \textit{speedup}}
+Como as arquiteturas operam com frequências diferentes, o CPI sozinho não decide qual é mais rápida. O tempo real de execução segue a equação de desempenho do processador \cite{patterson_mips, hennessy_patterson_2019}, $T_{\text{exec}} = N_{\text{instr}} \times \text{CPI} \times T_{\min} = C \times T_{\min}$, em que $T_{\min}$ é o período mínimo de relógio de cada arquitetura obtido na síntese \cite{harris_harris_2013, intel_quartus_handbook}. O \textit{speedup} ($F_{\max}$) é a razão entre os tempos de execução do Monociclo e do \textit{Pipeline}, cada um operando em sua própria $F_{\max}$ \cite{hennessy_patterson_2019}:
+\begin{equation}
+\text{Speedup} = \frac{C_{\text{mono}} \times T_{\min,\text{mono}}}{C_{\text{pipe}} \times T_{\min,\text{pipe}}}.
+\label{eq:speedup}
+\end{equation}
+Valores acima de $1\times$ indicam vantagem do \textit{pipeline}. Essa formulação mostra o compromisso central do projeto: o \textit{pipeline} reduz $T_{\min}$, mas aumenta o número de ciclos por causa das penalidades de \textit{hazards}.
+
+\subsubsection{Contadores de eventos (\textit{stalls}, \textit{flushes} e adiantamentos)}
+Os eventos são registrados por uma sonda de telemetria (\texttt{pipeline\_telemetry\_probe}) instanciada apenas no \textit{testbench}. A sonda lê sinais internos do núcleo por referência hierárquica e incrementa contadores síncronos a cada borda de subida até o critério de parada, sem alterar o RTL sintetizado. Essa técnica de instrumentação por contadores de eventos é análoga aos contadores de desempenho em \textit{hardware} dos processadores comerciais \cite{hennessy_patterson_2019}.
+\begin{itemize}
+    \item \textbf{\textit{Stalls}:} ciclos em que a \textit{Hazard Detection Unit} ativa o multiplexador de bolha (\texttt{control\_mux\_sel = 1}), ou seja, um \texttt{lw} em EX cujo registrador de destino é lido pela instrução em ID. Cada \textit{stall} congela \texttt{PC} e \texttt{IF/ID} por um ciclo e insere uma bolha em \texttt{ID/EX} \cite{patterson_mips}.
+    \item \textbf{\textit{Flushes} EX:} ciclos com \texttt{ex\_branch\_taken} ou \texttt{ex\_jr} ativos. Como a decisão ocorre em EX, as duas instruções já buscadas (em IF e ID) são descartadas, com custo de 2 \textit{slots} \cite{patterson_mips, harris_harris_2013}. Desvios não tomados não geram \textit{flush} nem penalidade.
+    \item \textbf{\textit{Flushes} ID:} ciclos com \texttt{id\_jump\_taken} (\texttt{j}/\texttt{jal}) sem \textit{flush} simultâneo em EX. Como o alvo é calculado em ID, apenas a instrução em IF é descartada (1 \textit{slot}).
+    \item \textbf{\textit{Slots} perdidos:} soma ponderada $S = \text{Stalls} + 2F_{\text{EX}} + F_{\text{ID}}$, que estima os ciclos em que nenhuma instrução útil avança. A taxa de desperdício $S/C_{\text{pipe}}$ é a base da Fig.~\ref{fig:anatomia}. Em todos os cenários, $C_{\text{pipe}} \approx N_{\text{instr}} + (k-1) + S$, com diferença residual de 3 a 4 ciclos, que atribuímos ao ponto do \textit{pipeline} em que o critério de parada é observado.
+    \item \textbf{\textit{Fwd} ULA:} número de operandos da ULA servidos pela \textit{Forwarding Unit} (\texttt{forward\_a} ou \texttt{forward\_b} $\neq$ \texttt{00}), somando 2 quando os dois operandos são adiantados no mesmo ciclo. Cada adiantamento corresponde a uma dependência RAW que, sem \textit{hardware}, exigiria \texttt{nop}s ou \textit{stalls} \cite{patterson_mips, hennessy_patterson_2019}.
+    \item \textbf{\textit{Bypass} WB$\rightarrow$ID:} ciclos em que o registrador escrito em WB coincide com \texttt{rs} ou \texttt{rt} lido em ID, resolvidos pelo encaminhamento interno no banco de registradores (equivalente à escrita na primeira metade do ciclo e leitura na segunda) \cite{patterson_mips, harris_harris_2013}.
+\end{itemize}
+
+As métricas físicas de síntese (LEs, LUTs, registradores e $F_{\max}$) são extraídas dos relatórios \texttt{.fit.summary} e \texttt{.sta.rpt} do Quartus pelo \textit{script} \texttt{scripts/quartus\_metrics.py} \cite{intel_quartus_handbook, intel_max10_arch}.
+
+\begin{table}[!h]
+\caption{Métricas de Desempenho Adotadas na Avaliação}
+\label{tab:metricas}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{2.3cm}p{5.9cm}@{}}
+\toprule
+\textbf{Métrica} & \textbf{Definição / Cálculo} \\
+\midrule
+$T_{\min}$, $F_{\max}$ & $T_{\min} = 1/F_{\max}$ (\textit{Timing Analyzer}, pior caso) \\
+$N_{\text{instr}}$ & Instruções úteis $= C_{\text{mono}}$ (CPI$_{\text{mono}} = 1$) \\
+CPI / IPC & $\text{CPI} = C_{\text{pipe}}/N_{\text{instr}}$; $\text{IPC} = 1/\text{CPI}$ \\
+$T_{\text{exec}}$ & $C \times T_{\min}$ da arquitetura correspondente \\
+\textit{Speedup} ($F_{\max}$) & $T_{\text{exec,mono}} / T_{\text{exec,pipe}}$ \\
+\textit{Stalls} & Ciclos com bolha \textit{Load-Use} (1 \textit{slot} cada) \\
+\textit{Flushes} EX & Desvios tomados e \texttt{jr} resolvidos em EX (2 \textit{slots}) \\
+\textit{Flushes} ID & \texttt{j}/\texttt{jal} resolvidos em ID (1 \textit{slot}) \\
+\textit{Slots} perdidos & $S = \text{Stalls} + 2F_{\text{EX}} + F_{\text{ID}}$; em \% de $C_{\text{pipe}}$ \\
+\textit{Fwd} ULA & Operandos adiantados de EX/MEM ou MEM/WB \\
+\textit{Bypass} WB$\rightarrow$ID & Leituras em ID supridas pela escrita em WB \\
+\bottomrule
+\end{tabular}
+\end{table}

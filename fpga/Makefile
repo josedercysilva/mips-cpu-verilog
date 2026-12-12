@@ -36,7 +36,7 @@ IVERILOG_INC := \
 	-I src/pipeline \
 	-I src/hazard
 
-.PHONY: all help check-python firmware test-soc test-top test waves-soc waves-top map build sta pgm clean
+.PHONY: all help check-python firmware test-soc test-top test waves-soc waves-top map build sta pgm quartus-clean clean
 
 all: test
 
@@ -51,8 +51,9 @@ help:
 	@echo "  make map        - Executa Analise e Elaboracao no Quartus ($(QUARTUS_REV))"
 	@echo "  make build      - Sintese completa no Quartus (map -> fit -> asm -> sta)"
 	@echo "  make sta        - Executa somente Timing Analyzer (quartus_sta)"
-	@echo "  make pgm        - Grava fpga/quartus/output_files/$(QUARTUS_REV).sof na DE10-Lite via USB-Blaster"
-	@echo "  make clean      - Remove artefatos compilados (.vvp e .vcd)"
+	@echo "  make pgm          - Grava fpga/quartus/output_files/$(QUARTUS_REV).sof na DE10-Lite via USB-Blaster"
+	@echo "  make quartus-clean- Remove artefatos gerados do Quartus (preserva .qpf/.qsf/.sdc)"
+	@echo "  make clean        - Remove artefatos de simulação e Quartus (pronto para envio)"
 	@echo ""
 	@echo "Requisitos: Python 3.7+ (apenas biblioteca padrão, sem .venv) e Icarus Verilog (iverilog/vvp)."
 
@@ -151,6 +152,11 @@ pgm:
 	@echo "Gravando bitstream na placa DE10-Lite..."
 	@cd "$(QUARTUS_DIR)" && "$(QUARTUS_RUN)" quartus_pgm -m jtag -c 1 -o "p;output_files/$(QUARTUS_REV).sof"
 
-clean:
+quartus-clean:
+	@rm -rf "$(QUARTUS_DIR)/db" "$(QUARTUS_DIR)/incremental_db" "$(QUARTUS_DIR)/output_files" "$(QUARTUS_DIR)/fpga"
+	@find "$(QUARTUS_DIR)" -maxdepth 1 -type f \( -name "*.qws" -o -name "*.rpt" -o -name "*.smsg" -o -name "*.summary" -o -name "*.jdi" -o -name "*.pin" -o -name "*.sld" -o -name "*.sof" -o -name "*.pof" -o -name "*.done" -o -name "*.chg" -o -name "*.qdf" -o -name "*.bak" \) -exec rm -f {} + 2>/dev/null || true
+	@echo "[OK] Artefatos gerados do Quartus em fpga/ removidos (.qpf/.qsf/.sdc preservados)."
+
+clean: quartus-clean
 	@rm -f *.vvp *.vcd
-	@echo "[OK] Artefatos de simulação em fpga/ removidos."
+	@echo "[OK] Artefatos de simulação e Quartus em fpga/ removidos."

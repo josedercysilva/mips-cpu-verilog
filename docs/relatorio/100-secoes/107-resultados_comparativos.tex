@@ -1,0 +1,147 @@
+\section{Resultados e Análise Comparativa}\label{sec:resultados}
+
+\subsection{Síntese Física na FPGA Intel MAX 10}
+Os três núcleos isolados foram sintetizados no \textit{Intel Quartus Prime} 19.1 para o dispositivo Intel MAX 10 (\texttt{10M50DAF484C7G}), sob restrição de 50~MHz no pior caso térmico (\textit{Slow 1200 mV 85~$^\circ$C}). A Tabela~\ref{tab:sintese} apresenta o consumo de recursos lógicos e a frequência máxima obtida, enquanto a Fig.~\ref{fig:fmax} contrasta $F_{\max}$ com o oscilador nativo da placa DE10-Lite.
+
+\begin{table}[!t]
+\caption{Síntese Física na FPGA Intel MAX 10 (Núcleos Isolados)}
+\label{tab:sintese}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Arquitetura} & \textbf{LEs} & \textbf{LUTs} & \textbf{Regs} & \textbf{$F_{\max}$ (MHz)} \\
+\midrule
+Monociclo (\texttt{monociclo/}) & 13.093 (26\%) & 7.926 & 9.217 & 45,31 \\
+Pipeline s/ Hazards & 12.190 (24\%) & 8.020 & 9.611 & 64,34 \\
+Pipeline c/ Hazards (\texttt{src/}) & 12.424 (25\%) & 8.312 & 9.614 & 58,25 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{000-figuras/graf_b_fmax_fpga.pdf}
+\caption{Frequência máxima ($F_{\max}$ Slow) das três arquiteturas frente ao oscilador nativo de 50,00~MHz da placa DE10-Lite.}
+\label{fig:fmax}
+\end{figure}
+
+Observa-se que todas as sínteses fecharam com zero \textit{latches} inferidos. A adição do controle completo de \textit{hazards} em \textit{hardware} custa apenas $+234$ LEs ($+1{,}9\%$), $+292$ LUTs ($+3{,}6\%$) e $+3$ registradores em relação ao \textit{pipeline} sem controle, mantendo $F_{\max} = 58{,}25$~MHz acima da linha de 50~MHz --- ao passo que o Monociclo (45,31~MHz) não fecha \textit{timing} na frequência nativa da placa.
+
+\subsubsection{Fundamentação do período mínimo}
+Em um circuito síncrono, o período de relógio é limitado pelo caminho combinacional mais lento entre dois registradores \cite{harris_harris_2013, weste_harris_2011}:
+\begin{equation}
+T_{\min} = t_{\text{clk-q}} + t_{\text{comb,max}} + t_{\text{setup}}, \qquad F_{\max} = 1/T_{\min}.
+\label{eq:tmin}
+\end{equation}
+No Monociclo, $t_{\text{comb,max}}$ atravessa a instrução inteira (PC $\rightarrow$ ROM $\rightarrow$ banco de registradores $\rightarrow$ ULA $\rightarrow$ RAM $\rightarrow$ \textit{WB Mux} $\rightarrow$ banco de registradores), resultando em $T_{\min} = 22{,}07$~ns. No \textit{pipeline}, as quatro barreiras dividem esse caminho, e o período passa a ser ditado pelo \textbf{estágio mais lento} somado ao custo fixo $t_{\text{clk-q}} + t_{\text{setup}}$ de cada barreira \cite{weste_harris_2011, hennessy_patterson_2019}. Por isso o ganho de período foi de apenas $22{,}07/15{,}54 \approx 1{,}42\times$ no \textit{pipeline} sem controle, bem abaixo do limite ideal de $5\times$: os estágios são desbalanceados, e as memórias (implementadas em lógica, com 0 \textit{memory bits} utilizados) exigem árvores de multiplexação de 256:1 nos estágios IF e MEM \cite{intel_max10_arch}.
+
+\subsubsection{Por que o controle de hazards reduz $F_{\max}$}
+A passagem do \textit{pipeline} sem controle ($T_{\min} = 15{,}54$~ns) para o \textit{pipeline} com controle ($T_{\min} = 17{,}17$~ns) acrescenta $1{,}63$~ns ($+10{,}5\%$) ao período, reduzindo $F_{\max}$ em $9{,}5\%$. A análise estrutural do RTL mostra que toda a lógica nova fica \textbf{em série} com os caminhos já existentes, como previsto na literatura para unidades de adiantamento e detecção \cite{patterson_mips, hennessy_patterson_2019}:
+\begin{itemize}
+    \item \textbf{Estágio EX:} na versão sem controle, a ULA lê seus operandos diretamente de \texttt{ID/EX}. Com \textit{forwarding}, cada operando atravessa antes um multiplexador 3:1 de 32 bits (\texttt{Fwd A}/\texttt{Fwd B}), cujas entradas vêm do multiplexador \texttt{PC+4}/ULA em MEM ou do \textit{WB Mux}, este já posterior à leitura da RAM. Os seletores dependem de quatro comparadores de 5 bits da \textit{Forwarding Unit}.
+    \item \textbf{Resolução de desvios:} o sinal \texttt{ex\_branch\_taken} (ULA $\rightarrow$ \texttt{zero} $\rightarrow$ decisão) agora também comanda \texttt{if\_id\_flush} e \texttt{id\_ex\_flush}, uma rede de alto \textit{fan-out} que zera de forma síncrona centenas de \textit{flip-flops} das barreiras. Além disso, o alvo do \texttt{jr} passa a vir do operando adiantado (\texttt{ex\_forward\_a\_data}).
+    \item \textbf{Estágio ID:} o \textit{bypass} WB$\rightarrow$ID insere um comparador e um multiplexador 2:1 de 32 bits após o multiplexador de leitura 32:1 do banco de registradores. Já a \textit{Hazard Detection Unit} controla os \textit{enables} de \texttt{PC} e \texttt{IF/ID} e o multiplexador de bolha de \texttt{ID/EX}.
+\end{itemize}
+
+\subsubsection{Interpretação dos recursos lógicos}
+As unidades de \textit{forwarding} e de detecção de \textit{hazards} são puramente combinacionais (\texttt{always @(*)}). Por isso, o custo aparece quase todo em LUTs ($+292$) e quase nada em registradores ($+3$). Uma contagem aproximada em LUTs de 4 entradas \cite{intel_max10_arch} é compatível com esse valor: dois multiplexadores 3:1 de 32 bits ($\approx 128$), o multiplexador \texttt{PC+4}/ULA de 32 bits ($\approx 32$), o \textit{bypass} 2:1 de 64 bits ($\approx 64$) e oito comparadores de 5 bits com a lógica de \textit{flush}/\textit{stall} ($\approx 30$--$60$).
+
+A contagem de registradores se explica pela própria organização dos dados: a RAM de dados ($256 \times 32 = 8.192$ bits), o banco de registradores ($31 \times 32 = 992$ bits, pois \texttt{\$zero} é constante) e o PC (32 bits) somam $\approx 9.216$ \textit{flip-flops}, valor praticamente idêntico aos 9.217 do Monociclo. A diferença de $\approx 395$ registradores nos \textit{pipelines} corresponde às quatro barreiras após a poda de sinais não usados. A ROM, inicializada por \texttt{\$readmemb}, é sintetizada como lógica constante e não consome registradores.
+
+Pode parecer contraditório que o Monociclo use mais LEs (13.093) do que os \textit{pipelines}, mesmo tendo menos registradores. Isso acontece porque cada LE do MAX 10 contém uma LUT e um \textit{flip-flop} que podem ser empacotados juntos \cite{intel_max10_arch}. O número de pares LUT+FF empacotados é $\text{LUT} + \text{Regs} - \text{LEs}$, o que dá 4.050 (Monociclo), 5.441 (sem controle) e 5.502 (com controle). Nas barreiras do \textit{pipeline}, cada \textit{flip-flop} é alimentado diretamente pela lógica do estágio anterior, e o \textit{fitter} aproveita essa localidade para colocar LUT e registrador no mesmo LE \cite{intel_quartus_handbook}.
+
+\subsection{Hardware vs. Software no \texttt{sort.bin}}
+A Tabela~\ref{tab:sort} e a Fig.~\ref{fig:tempo} consolidam o impacto real da resolução de \textit{hazards} em \textit{hardware} contra as mitigações em \textit{software} na execução do \texttt{sort.bin} (até a ordenação da RAM).
+
+\begin{table}[!t]
+\caption{Impacto do Controle de Hazards no \texttt{sort.bin} ($T_{\text{REAL}} = \text{Ciclos} \times T_{\min}$)}
+\label{tab:sort}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccr@{}}
+\toprule
+\textbf{Cenário} & \textbf{Status} & \textbf{Ciclos} & \textbf{CPI} & \textbf{$T_{\text{real}}$ (ns)} \\
+\midrule
+Pipe s/ Haz (Original) & FAIL & -- & -- & -- \\
+Pipe s/ Haz (Bolhas) & PASS & 392 & 2,53 & 6.092,6 \\
+Pipe s/ Haz (Reordenado) & PASS & 361 & 2,33 & 5.610,8 \\
+Monociclo (\textit{Baseline}) & PASS & 155 & 1,00 & 3.420,8 \\
+\textbf{Pipe c/ Hazards} & \textbf{PASS} & \textbf{195} & \textbf{1,26} & \textbf{3.348,2} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{000-figuras/figura-9-new.png}
+\caption{Tempo real de execução do \texttt{sort.bin} em $F_{\max}$: o \textit{pipeline} sem controle de \textit{hazards}, apesar do maior clock, é até 1,82$\times$ mais lento.}
+\label{fig:tempo}
+\end{figure}
+
+Os resultados evidenciam o paradoxo do \textit{pipeline} ingênuo: embora atinja o maior clock (64,34~MHz), a explosão de ciclos causada pelos \texttt{nop}s eleva o CPI para 2,33--2,53 e degrada o tempo real de execução para 5.610,8--6.092,6~ns. Em contraste, o \textit{pipeline} com controle de \textit{hazards} em \textit{hardware} reduz o tempo para 3.348,2~ns --- superando o Monociclo e entregando ganho real de 1,68$\times$ a 1,82$\times$ sobre as versões mitigadas em \textit{software}.
+
+\subsubsection{Penalidades estáticas vs. dinâmicas}
+A diferença fundamental entre as duas abordagens está em \textbf{quando} a penalidade é paga. Sem controle em \textit{hardware}, o montador precisa garantir a corretude de forma \textbf{estática e conservadora}, considerando o pior caso de toda dependência e de todo desvio. Com controle em \textit{hardware}, a penalidade é \textbf{dinâmica}: só existe quando o \textit{hazard} de fato ocorre \cite{patterson_mips, hennessy_patterson_2019}. A Tabela~\ref{tab:penalidades} resume o custo de cada tipo de perigo no RTL implementado.
+
+\begin{table}[!h]
+\caption{Penalidade por Tipo de Hazard (Distância 1 entre Instruções)}
+\label{tab:penalidades}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Perigo} & \textbf{s/ Hazards (\texttt{nop}s)} & \textbf{c/ Hazards (ciclos)} \\
+\midrule
+RAW ULA $\rightarrow$ ULA & 3 & 0 (\textit{forwarding}) \\
+\textit{Load-Use} (\texttt{lw} $\rightarrow$ uso) & 3 & 1 (\textit{stall} + \textit{fwd}) \\
+\texttt{beq}/\texttt{bne} não tomado & 2 & 0 \\
+\texttt{beq}/\texttt{bne} tomado & 2 & 2 (\textit{flush} EX) \\
+\texttt{jr} (resolvido em EX) & 2 & 2 (\textit{flush} EX) \\
+\texttt{j}/\texttt{jal} (resolvido em ID) & 1 & 1 (\textit{flush} ID) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Os 3 \texttt{nop}s de um RAW decorrem da ausência do \textit{bypass} WB$\rightarrow$ID: a escrita no banco de registradores ocorre na borda que encerra o estágio WB, e a instrução consumidora só pode ler o novo valor em ID no ciclo seguinte \cite{patterson_mips}. Nos desvios, os \texttt{nop}s funcionam como \textit{delay slots} obrigatórios e são executados \textbf{mesmo quando o desvio não é tomado}, ao passo que o \textit{hardware} descarta instruções apenas se o salto realmente acontecer \cite{patterson_mips, harris_harris_2013}. A reordenação (\texttt{sort\_reordenado}) só elimina os \texttt{nop}s para os quais existe instrução independente que possa ocupar o lugar, técnica conhecida como escalonamento estático de instruções \cite{hennessy_patterson_2019}. Como o \textit{Bubble Sort} tem cadeias de dependência curtas e sequenciais (\texttt{slt}$\rightarrow$\texttt{beq}, \texttt{lw}$\rightarrow$\texttt{slt}$\rightarrow$\texttt{beq}), a redução foi de apenas 31 ciclos (392 $\rightarrow$ 361).
+
+\subsubsection{Equação de desempenho do processador}
+O tempo real de execução segue a equação clássica de desempenho \cite{patterson_mips, hennessy_patterson_2019}:
+\begin{equation}
+T_{\text{exec}} = N_{\text{instr}} \times \text{CPI} \times T_{\min},
+\label{eq:ironlaw}
+\end{equation}
+em que $N_{\text{instr}} = 155$ é o número de instruções úteis executadas (os ciclos do Monociclo) e o CPI é calculado sobre essas instruções. Os \texttt{nop}s, portanto, inflam o CPI efetivo. O \textit{pipeline} sem controle ganha apenas no fator $T_{\min}$ (razão $17{,}17/15{,}54 = 1{,}105$) e perde no fator CPI ($2{,}33$--$2{,}53$ contra $1{,}26$, razão de $1{,}85$--$2{,}01$). Para empatar com o \textit{pipeline} com controle, a versão em \textit{software} precisaria concluir o \texttt{sort.bin} em $3.348{,}2/15{,}54 \approx 215$ ciclos (CPI $\leq 1{,}39$). Isso exigiria eliminar cerca de 40\% dos ciclos da melhor versão reordenada, o que não é viável sem \textit{forwarding}. Conclui-se que a perda de $9{,}5\%$ em $F_{\max}$ é largamente compensada pela redução de $46$--$50\%$ no número de ciclos.
+
+\subsection{Benchmark Multi-Firmware}
+Para avaliar o comportamento sob cargas distintas, a Tabela~\ref{tab:bench} compara o Monociclo e o \textit{Pipeline} com controle de \textit{hazards} em três \textit{firmwares} (quatro cenários), enquanto a Fig.~\ref{fig:anatomia} decompõe a anatomia dos ciclos perdidos.
+
+\begin{table*}[!t]
+\caption{Benchmark Multi-Firmware: Monociclo vs. Pipeline com Controle de Hazards ($F_{\max}$)}
+\label{tab:bench}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+\textbf{Firmware / Cenário} & \textbf{Mono (cyc)} & \textbf{Pipe (cyc)} & \textbf{CPI / IPC} & \textbf{Speedup ($F_{\max}$)} & \textbf{Stalls} & \textbf{Flushes EX / ID} & \textbf{Fwd (ALU + WB$\rightarrow$ID)} \\
+\midrule
+\texttt{sort.bin} (RAM ordenada) & 155 & 195 & 1,26 / 0,79 & 1,022$\times$ & 11 & 8 ($\times$2) + 12 ($\times$1) & 90 + 29 \\
+\texttt{sort.bin} (retorno \texttt{jr \$ra}) & 187 & 238 & 1,27 / 0,79 & 1,010$\times$ & 12 & 12 ($\times$2) + 15 ($\times$1) & 105 + 33 \\
+\texttt{teste\_isa.bin} (16 instr.) & 40 & 50 & 1,25 / 0,80 & 1,028$\times$ & 1 & 2 ($\times$2) + 4 ($\times$1) & 17 + 15 \\
+\texttt{teste\_hazards.bin} (\texttt{fib(7)}) & 495 & 721 & 1,46 / 0,69 & 0,882$\times$ & 44 & 66 ($\times$2) + 49 ($\times$1) & 261 + 72 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{000-figuras/graf_d_anatomia_ciclos.pdf}
+\caption{Anatomia dos ciclos no \textit{pipeline} com controle de \textit{hazards}: ciclos úteis versus desperdício por \textit{stalls} e \textit{flushes} de controle.}
+\label{fig:anatomia}
+\end{figure}
+
+O \textit{pipeline} vence em \texttt{sort.bin} (1,022$\times$) e \texttt{teste\_isa.bin} (1,028$\times$), onde a taxa de desperdício fica entre 18,0\% e 21,4\%. Já em \texttt{teste\_hazards.bin} (recursão dupla de \texttt{fib(7)}), a alta densidade de desvios e chamadas eleva os \textit{slots} perdidos para 31,2\% (CPI 1,46), fazendo o Monociclo vencer em tempo real (0,882$\times$). Como mostra a Fig.~\ref{fig:anatomia}, os \textit{flushes} de controle --- e não os \textit{stalls} de dados --- constituem o principal gargalo de desempenho do processador.

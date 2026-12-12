@@ -1,0 +1,7 @@
+\begin{abstract}
+Este trabalho apresenta o projeto, a verificação funcional e a prototipação em FPGA de um processador MIPS 32 bits desenvolvido incrementalmente ao longo das quatro entregas da disciplina de Arquitetura de Sistemas Digitais (UFAM). Partindo da especificação em C do algoritmo \textit{Bubble Sort} e sua codificação binária (\texttt{sort.bin}, 16 instruções), implementaram-se três arquiteturas parametrizadas em Verilog HDL: monociclo com \textit{jumps}, \textit{pipeline} de cinco estágios sem controle de \textit{hazards} (mitigado em \textit{software} por \texttt{nop}s e reordenação) e \textit{pipeline} completo com \textit{Forwarding}, detecção \textit{Load-Use} e \textit{flush}. A validação cobriu 14 \textit{testbenches} unitários, verificação formal SVA e formas de onda no GTKWave. Em síntese na FPGA Intel MAX 10 (DE10-Lite), o controle em \textit{hardware} custa apenas $+1{,}9\%$ em LEs, opera a $58{,}25$~MHz (acima dos 50~MHz nativos) e alcança ganho real de $1{,}68\times$--$1{,}82\times$ ($3.348{,}2$~ns) sobre as versões em \textit{software}, sendo validado fisicamente na placa.
+\end{abstract}
+
+\begin{IEEEkeywords}
+MIPS, Pipeline, Controle de Hazards, Verilog HDL, FPGA, DE10-Lite.
+\end{IEEEkeywords}

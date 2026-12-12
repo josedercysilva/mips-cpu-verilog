@@ -1,0 +1,22 @@
+\section{Prototipação na Placa DE10-Lite}\label{sec:fpga}
+
+Para validar o processador em silício, integrou-se o núcleo com controle de \textit{hazards} em um \textit{System-on-Chip} (\texttt{fpga/mips\_pipeline\_soc.v}) encapsulado pelo \textit{wrapper} físico \texttt{de10\_lite\_top.v}, conforme ilustrado na Fig.~\ref{fig:soc}. O sistema mapeia entradas e saídas em memória (MMIO) para leitura de um vetor padrão (\texttt{[9, 5, 8, 2, 7, 1]}) ou sorteado por um gerador pseudoaleatório LFSR de 32 bits (\texttt{lfsr\_vec\_gen.v}), controlado pelas chaves \texttt{SW[9:0]} e botões \texttt{KEY[1:0]} com sincronização de 2 \textit{flip-flops} e \textit{debounce} de ${\sim}20$~ms.
+
+O divisor de clock registrado gera \texttt{cpu\_clk} em quatro regimes selecionáveis (\textit{passo manual}, 3~Hz, 24~Hz e 25~MHz), permitindo tanto a inspeção visual da ordenação quanto a execução em alta velocidade. A síntese completa no projeto isolado \texttt{fpga/quartus/mips\_de10\_lite.qpf} fechou com 71/71 pinos oficiais alocados, 0 erros, 0 \textit{Critical Warnings}, consumo de 13.083 LEs (26\%) e 9.920 registradores (20\%), atingindo $F_{\max} = 40{,}72$~MHz em \texttt{cpu\_clk} (136,80~MHz em \texttt{MAX10\_CLK1\_50}) e \textit{Total Negative Slack} (\texttt{TNS}) nulo (\texttt{0,000 ns}).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{000-figuras/fig5_arquitetura_soc.pdf}
+\caption{Arquitetura do SoC embarcado na placa Terasic DE10-Lite (\texttt{fpga/mips\_pipeline\_soc.v} e \texttt{de10\_lite\_top.v}).}
+\label{fig:soc}
+\end{figure}
+
+A Fig.~\ref{fig:placa} comprova a execução física do \textit{bitstream} \texttt{mips\_de10\_lite.sof} na placa DE10-Lite: inicialmente os displays \texttt{HEX5..HEX0} exibem o vetor desordenado \texttt{9 5 8 2 7 1} e, ao término da ordenação, apresentam \texttt{1 2 5 7 8 9} com o LED indicador \texttt{LEDR9} (\texttt{DONE}) aceso.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.49\columnwidth]{000-figuras/fig_6A_antes_de_ordenar.jpg}\hfill
+\includegraphics[width=0.49\columnwidth]{000-figuras/fig_6B_depois_de_ordenar.jpg}
+\caption{Execução na placa DE10-Lite: (esq.) estado inicial \texttt{9 5 8 2 7 1}; (dir.) vetor ordenado \texttt{1 2 5 7 8 9} com \texttt{LEDR9} (\texttt{DONE}) aceso.}
+\label{fig:placa}
+\end{figure}

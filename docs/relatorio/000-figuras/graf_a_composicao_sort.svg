@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="300" viewBox="0 0 560 300">
+<style>text{font-family:"Times New Roman","Liberation Serif",serif;fill:#000} .hdr{font-size:12.5px;font-weight:bold;fill:#1f3864;text-anchor:middle} .lbl{font-size:10.5px;font-weight:bold;text-anchor:middle} .sub{font-size:9.5px;fill:#334155;text-anchor:middle} .ax{font-size:10px;fill:#334155}</style>
+<rect x="0" y="0" width="560" height="300" fill="#fff"/>
+<rect x="6" y="6" width="548" height="288" fill="#fff" stroke="#1f3864" stroke-width="1.2"/>
+<text x="280.0" y="26" class="hdr">Composição Estática do Binário (sort.bin): Código Útil vs. NOPs</text>
+<line x1="65" y1="225.0" x2="515" y2="225.0" stroke="#cbd5e1" stroke-width="0.8" stroke-dasharray="2,2"/>
+<text x="57" y="228.0" class="ax" text-anchor="end">0</text>
+<line x1="65" y1="187.5" x2="515" y2="187.5" stroke="#cbd5e1" stroke-width="0.8" stroke-dasharray="2,2"/>
+<text x="57" y="190.5" class="ax" text-anchor="end">25</text>
+<line x1="65" y1="150.0" x2="515" y2="150.0" stroke="#cbd5e1" stroke-width="0.8" stroke-dasharray="2,2"/>
+<text x="57" y="153.0" class="ax" text-anchor="end">50</text>
+<line x1="65" y1="112.50000000000001" x2="515" y2="112.50000000000001" stroke="#cbd5e1" stroke-width="0.8" stroke-dasharray="2,2"/>
+<text x="57" y="115.50000000000001" class="ax" text-anchor="end">75</text>
+<line x1="65" y1="75.0" x2="515" y2="75.0" stroke="#cbd5e1" stroke-width="0.8" stroke-dasharray="2,2"/>
+<text x="57" y="78.0" class="ax" text-anchor="end">100</text>
+<line x1="65" y1="225" x2="515" y2="225" stroke="#1f3864" stroke-width="1.2"/>
+<text x="20" y="142.5" class="ax" text-anchor="middle" transform="rotate(-90 20 142.5)">Instruções (palavras)</text>
+<rect x="113" y="163.5" width="82" height="61.5" fill="#9dc3e6" stroke="#1f3864" stroke-width="1"/>
+<rect x="113" y="151.5" width="82" height="12.0" fill="#f8cbad" stroke="#ed7d31" stroke-width="1"/>
+<text x="154.0" y="198.25" class="lbl">41</text>
+<text x="154.0" y="145.5" class="lbl">49 (16,3% NOP)</text>
+<text x="154.0" y="240" class="sub" font-weight="bold">Original</text>
+<text x="154.0" y="252" class="sub" font-weight="bold">(c/ Hazards)</text>
+<rect x="253" y="163.5" width="82" height="61.5" fill="#9dc3e6" stroke="#1f3864" stroke-width="1"/>
+<rect x="253" y="99.0" width="82" height="64.5" fill="#f8cbad" stroke="#ed7d31" stroke-width="1"/>
+<text x="294.0" y="198.25" class="lbl">41</text>
+<text x="294.0" y="135.25" class="lbl">43</text>
+<text x="294.0" y="93.0" class="lbl">84 (51,2% NOP)</text>
+<text x="294.0" y="240" class="sub" font-weight="bold">Reordenado</text>
+<text x="294.0" y="252" class="sub" font-weight="bold">(s/ Hazards)</text>
+<rect x="393" y="163.5" width="82" height="61.5" fill="#9dc3e6" stroke="#1f3864" stroke-width="1"/>
+<rect x="393" y="79.50000000000001" width="82" height="83.99999999999999" fill="#f8cbad" stroke="#ed7d31" stroke-width="1"/>
+<text x="434.0" y="198.25" class="lbl">41</text>
+<text x="434.0" y="125.5" class="lbl">56</text>
+<text x="434.0" y="73.50000000000001" class="lbl">97 (57,7% NOP)</text>
+<text x="434.0" y="240" class="sub" font-weight="bold">Bolhas Mecânicas</text>
+<text x="434.0" y="252" class="sub" font-weight="bold">(s/ Hazards)</text>
+<rect x="145" y="266" width="12" height="12" fill="#9dc3e6" stroke="#1f3864" stroke-width="1"/>
+<text x="163" y="276" class="ax">Instruções Úteis (41)</text>
+<rect x="305" y="266" width="12" height="12" fill="#f8cbad" stroke="#ed7d31" stroke-width="1"/>
+<text x="323" y="276" class="ax">Instruções NOP (bolhas)</text>
+</svg>

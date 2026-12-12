@@ -36,8 +36,8 @@ help:
 	@echo "  make metrics-quartus-parse - Gera metricas_quartus.md a partir dos rpts existentes"
 	@echo "  make quartus-map           - Executa Analise e Sintese (quartus_map)"
 	@echo "  make quartus-build         - Executa sintese, Fitter e TimeQuest (quartus_map/fit/sta)"
-	@echo "  make quartus-clean         - Remove artefatos gerados em quartus/"
-	@echo "  make clean                 - Remove build/ (.vvp e .vcd)"
+	@echo "  make quartus-clean         - Remove artefatos gerados em quartus/ (preserva .qpf/.qsf/.sdc)"
+	@echo "  make clean                 - Remove build/ e artefatos Quartus desnecessários para envio"
 	@echo "  make distclean             - Executa clean e quartus-clean"
 
 asm:
@@ -73,8 +73,9 @@ quartus-build: asm
 
 quartus-clean:
 	rm -rf $(QUARTUS_DIR)/db $(QUARTUS_DIR)/incremental_db $(QUARTUS_DIR)/output_files
+	find $(QUARTUS_DIR) -maxdepth 1 -type f \( -name "*.qws" -o -name "*.rpt" -o -name "*.smsg" -o -name "*.summary" -o -name "*.jdi" -o -name "*.pin" -o -name "*.sld" -o -name "*.sof" -o -name "*.pof" -o -name "*.done" -o -name "*.chg" -o -name "*.qdf" -o -name "*.bak" \) -exec rm -f {} + 2>/dev/null || true
 
-clean:
+clean: quartus-clean
 	rm -rf $(BUILD)
 
-distclean: clean quartus-clean
+distclean: clean

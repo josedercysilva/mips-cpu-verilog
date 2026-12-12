@@ -1,0 +1,44 @@
+\section{Especificação do Benchmark e Codificação em Binário}\label{sec:benchmark}
+
+\subsection{Algoritmo de Referência e Convenção de Registradores}
+Como carga de trabalho oficial para validar todas as microarquiteturas do projeto, adotou-se o algoritmo de ordenação \textit{Bubble Sort} especificado em linguagem C pelos procedimentos \texttt{sort(int v[], int n)} e \texttt{swap(int v[], int k)} \cite{patterson_mips, brito_instrucoes}. Nos testes funcionais em regime \textit{bare-metal}, o algoritmo opera sobre um vetor não ordenado de cinco inteiros em memória RAM (\texttt{[88, 15, 42, 7, 99]}), produzindo ao término o vetor ordenado \texttt{[7, 15, 42, 88, 99]}.
+
+A tradução para Assembly MIPS segue estritamente a convenção de registradores da arquitetura: \texttt{\$a0} (\texttt{\$4}) recebe o endereço base do vetor \texttt{v}; \texttt{\$a1} (\texttt{\$5}) recebe o tamanho \texttt{n} em \texttt{sort} ou o índice \texttt{k} em \texttt{swap}; \texttt{\$s0} (\texttt{\$16}) e \texttt{\$s1} (\texttt{\$17}) armazenam, respectivamente, os contadores \texttt{i} (laço externo) e \texttt{j} (laço interno); \texttt{\$s2} (\texttt{\$18}) e \texttt{\$s3} (\texttt{\$19}) preservam \texttt{v} e \texttt{n} entre chamadas; \texttt{\$sp} (\texttt{\$29}) gerencia o quadro de pilha de 20 bytes para salvamento de \texttt{\$s0}--\texttt{\$s3} e \texttt{\$ra}; e \texttt{\$ra} (\texttt{\$31}) guarda o endereço de retorno de procedimento.
+
+\subsection{Subconjunto ISA e Memória de Programa Binária}
+O conjunto de instruções suportado (ISA) é fechado em exatamente 16 instruções de 32 bits (8 do tipo R, 6 do tipo I e 2 do tipo J), conforme detalhado na Tabela~\ref{tab:isa}. A pseudoinstrução \texttt{nop} é codificada nativamente como \texttt{sll \$zero, \$zero, 0} (\texttt{0x00000000}).
+
+\begin{table}[!t]
+\caption{Subconjunto ISA MIPS de 16 Instruções Suportado pelo Processador}
+\label{tab:isa}
+\centering
+\footnotesize
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{2.8cm}@{}}
+\toprule
+\textbf{Tipo} & \textbf{Instruções (Opcode / Funct)} & \textbf{Operação} \\
+\midrule
+R & \texttt{add (0x20)}, \texttt{sub (0x22)}, \texttt{and (0x24)}, \texttt{or (0x25)}, \texttt{slt (0x2A)}, \texttt{nor (0x27)}, \texttt{sll (0x00)}, \texttt{jr (0x08)} & Aritmética, lógica, deslocamento e salto por registrador \\
+\midrule
+I & \texttt{lw (0x23)}, \texttt{sw (0x2B)}, \texttt{addi (0x08)}, \texttt{slti (0x0A)}, \texttt{beq (0x04)}, \texttt{bne (0x05)} & Acesso à RAM, imediato e desvios condicionais \\
+\midrule
+J & \texttt{j (0x02)}, \texttt{jal (0x03)} & Salto incondicional e chamada de sub-rotina \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Na Entrega 1, o código \texttt{assembly-mips/sort.s} foi validado no simulador MARS \cite{mars_simulator} e convertido na imagem binária \texttt{assembly-mips/sort.bin}, totalizando 49 palavras de 32 bits (41 instruções úteis e 8 \texttt{nop}s), carregada na ROM de instruções via \texttt{\$readmemb}. A Fig.~\ref{fig:swap} ilustra o procedimento \texttt{swap} com sua codificação binária exata. Complementarmente, foram desenvolvidas duas suítes de verificação: \texttt{teste\_isa.bin} (cobertura das 16 instruções) e \texttt{teste\_hazards.bin} (estresse de \textit{forwarding}, proteção de \texttt{\$zero}, \textit{Load-Use}, \textit{flushes}, retorno imediato \texttt{jal} $\rightarrow$ \texttt{jr \$ra} e recursão dupla com \texttt{fib(7)}).
+
+\begin{figure}[!t]
+\begin{lstlisting}[style=estiloMIPS]
+sll  $t0, $a1, 2       # 00000000000001010100000010000000
+add  $t0, $a0, $t0     # 00000000100010000100000000100000
+lw   $t1, 0($t0)       # 10001101000010010000000000000000
+lw   $t2, 4($t0)       # 10001101000010100000000000000100
+sw   $t2, 0($t0)       # 10101101000010100000000000000000
+sw   $t1, 4($t0)       # 10101101000010010000000000000100
+jr   $ra               # 00000011111000000000000000001000
+nop                    # 00000000000000000000000000000000
+\end{lstlisting}
+\caption{Codificação binária do procedimento \texttt{swap} em \texttt{sort.bin} (palavras 42 a 49).}
+\label{fig:swap}
+\end{figure}
