@@ -1,14 +1,140 @@
-\section{Evolução Arquitetural do Processador}
+\section{Evolução Arquitetural do Processador}\label{sec:evolucao}
 
-\subsection{Monociclo com Jumps}
-% TODO: Blocos parametrizados (ALU, RegFile, memórias Harvard, controle, muxes, somadores, PC) em monociclo/.
-% TODO: Inserir Figura 1 — Datapath Monociclo (000-figuras/mips-monociclo.pdf).
+O processador foi construído de forma incremental ao longo de quatro entregas parciais, cada uma partindo da anterior. A Tabela~\ref{tab:cronograma} resume os prazos, o escopo e o diretório de cada etapa: a Entrega 1 produziu o \textit{benchmark} em Assembly e sua memória de programa binária; a Entrega 2, o MIPS Monociclo com suporte a saltos; a Entrega 3, o \textit{pipeline} de 5 estágios sem controle de \textit{hazards}, com mitigação em \textit{software}; e a Entrega 4, o \textit{pipeline} com detecção e tratamento de \textit{hazards} em \textit{hardware}, prototipado na DE10-Lite. As subseções a seguir descrevem as três arquiteturas resultantes dessa evolução.
 
-\subsection{Pipeline de 5 Estágios sem Controle de Hazards}
-% TODO: Os 4 registradores entre estágios (IF/ID, ID/EX, EX/MEM, MEM/WB), falha do sort.bin original e soluções em software (sort_nops.bin e sort_reordenado.bin) em pipeline_sem_hazard/.
-% TODO: Nota de transparência: variante isolada em pipeline_sem_hazard/ a pedido do professor.
-% TODO: Inserir Quadro de código 3-em-1 (original | com nop | reordenado) e Gráfico A (composição estática: 49 / 84 / 97).
+\begin{table*}[!t]
+\caption{Cronograma de Entregas Parciais e Evolução do Projeto ao Longo do Semestre}
+\label{tab:cronograma}
+\centering
+\footnotesize
+\begin{tabular}{@{}llp{10.9cm}l@{}}
+\toprule
+\textbf{Etapa} & \textbf{Prazo} & \textbf{Escopo e Artefatos Produzidos} & \textbf{Diretório} \\
+\midrule
+Entrega 1 & 11/09/2026 & Contexto, plataforma, plano de trabalho, Assembly MIPS e memória de programa (\texttt{sort.bin}) & \texttt{assembly-mips/} \\
+Entrega 2 & 14/10/2026 & Configuração do Quartus, MIPS Monociclo com \textit{jumps} parametrizado e \textit{testbenches} & \texttt{monociclo/} \\
+Entrega 3 & 18/11/2026 & Pipeline de 5 estágios sem controle de \textit{hazards} e mitigação em \textit{software} (\texttt{nop}/reordenação) & \texttt{pipeline\_sem\_hazard/} \\
+Entrega 4 & 11/12/2026 & Pipeline com controle de \textit{hazards}, 14 \textit{testbenches}, SVA, síntese MAX 10 e SoC DE10-Lite & \texttt{src/}, \texttt{tb/}, \texttt{fpga/} \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
-\subsection{Pipeline com Controle de Hazards}
-% TODO: Forwarding Unit (EX/MEM e MEM/WB), bypass WB->ID, Hazard Detection Unit (Load-Use stall) e flush em desvios/saltos (beq/bne/j/jal/jr) em src/.
-% TODO: Inserir Figura 2 — Pipeline completo com unidades da Etapa 4 destacadas em cor (e trecho opcional de Verilog parametrizado).
+\subsection{Monociclo com \textit{Jumps}}
+Na Entrega 2, implementou-se o processador MIPS monociclo com suporte completo a desvios e saltos (\texttt{monociclo/}), atuando como linha de base funcional e de desempenho. Todos os blocos do caminho de dados (ALU, banco de 32 registradores, memórias Harvard de instruções e dados, unidade de controle, extensores de sinal, somadores e multiplexadores) foram codificados em Verilog com parametrização explícita de largura de dados e endereços (\texttt{DATA\_WIDTH = 32}, \texttt{ADDR\_WIDTH = 32}).
+
+Conforme ilustrado na Fig.~\ref{fig:mono}, cada instrução é buscada, decodificada, executada e escrita em um único ciclo de relógio. O bloco \textit{Next-PC} seleciona entre \texttt{PC+4}, o alvo de desvio condicional (\texttt{beq}/\texttt{bne}), o endereço de salto direto (\texttt{j}/\texttt{jal}) ou o registrador \texttt{\$ra} (\texttt{jr}), enquanto o multiplexador de escrita (\textit{WB Mux} 3:1) encaminha \texttt{ALU}, dado da \texttt{RAM} ou \texttt{PC+4} para \texttt{jal}. Embora simples de controlar, a concatenação de todos os estágios no mesmo ciclo impõe um caminho crítico longo que limita a frequência máxima de operação.
+
+\subsection{Pipeline de 5 Estágios sem Controle de \textit{Hazards}}\label{subsec:semhaz}
+Na Etapa 3, o caminho de dados foi segmentado em cinco estágios (IF, ID, EX, MEM e WB) mediante a inserção de quatro registradores de barreira: \texttt{IF/ID}, \texttt{ID/EX}, \texttt{EX/MEM} e \texttt{MEM/WB}. Cabe observar que, embora a equipe já tivesse antecipado o controle em \textit{hardware} na terceira entrega, a variante sem mitigação em \textit{hardware} foi isolada em \texttt{pipeline\_sem\_hazard/} por solicitação do professor, permitindo avaliar rigorosamente o impacto das soluções em \textit{software}.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{000-figuras/fig1_monociclo_mips.pdf}
+\caption{Arquitetura do processador MIPS monociclo com suporte a instruções de salto (\texttt{monociclo/mips\_monociclo\_top.v}).}
+\label{fig:mono}
+\end{figure}
+
+Sem unidades de adiantamento, congelamento ou descarte, a execução do \texttt{sort.bin} original falha por três motivos: (i) dependências de dados RAW lidas antes da etapa WB; (ii) perigos \textit{Load-Use} entre \texttt{lw} e a instrução consumidora imediata; e (iii) execução indevida de instruções especulativas após desvios e saltos tomados. Para garantir corretude funcional apenas em \textit{software}, geraram-se duas variantes via montador dedicado (\texttt{montar\_sem\_hazard.py}):
+\begin{itemize}
+    \item \textbf{Bolhas mecânicas (\texttt{sort\_nops.bin}):} inserção sistemática de \texttt{nop}s após cada dependência RAW, \textit{Load-Use} e desvio, elevando o binário para 97 palavras (56 \texttt{nop}s, ou 57,7\% de código ocioso).
+    \item \textbf{Reordenação de código (\texttt{sort\_reordenado.bin}):} escalonamento de instruções independentes nos intervalos de latência, reduzindo o binário para 84 palavras (43 \texttt{nop}s, ou 51,2\%).
+\end{itemize}
+
+A Fig.~\ref{fig:for1tst} contrasta o trecho de inicialização e laço externo nas três versões, enquanto a Fig.~\ref{fig:graficoA} quantifica o aumento de código (\textit{code bloat}) decorrente da delegação ao \textit{software}.
+
+\begin{figure}[!t]
+\begin{lstlisting}[style=estiloMIPS]
+# (1) Original
+add $s0,$zero,$zero; slt $t0,$s0,$s3
+beq $t0,$zero,exit1; nop
+# (2) Bolhas mecanicas (56 NOPs no sort_nops.s)
+add $s0,$zero,$zero; nop; nop; nop
+for1tst: slt $t0,$s0,$s3; nop; nop; nop
+         beq $t0,$zero,exit1; nop; nop
+# (3) Reordenado (43 NOPs no sort_reordenado.s)
+add $s2,$a0,$zero; add $s3,$a1,$zero
+add $s0,$zero,$zero; nop; nop
+for1tst: slt $t0,$s0,$s3; nop; nop; nop
+         beq $t0,$zero,exit1; nop; nop
+\end{lstlisting}
+\caption{Comparação de código em \texttt{for1tst}: original vs. bolhas mecânicas vs. reordenado.}
+\label{fig:for1tst}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{000-figuras/graf_a_composicao_sort.pdf}
+\caption{Composição estática do \texttt{sort.bin}: instruções úteis versus \texttt{nop}s nas versões original, reordenada e com bolhas mecânicas.}
+\label{fig:graficoA}
+\end{figure}
+
+\subsection{Pipeline com Controle de \textit{Hazards}}\label{subsec:comhaz}
+Na Etapa 4 (\texttt{src/mips\_pipeline\_top.v}), o \textit{pipeline} recebeu controle completo de \textit{hazards} em \textit{hardware}, preservando a parametrização (\texttt{DATA\_WIDTH}, \texttt{ADDR\_WIDTH}, \texttt{MEM\_DEPTH}) em todos os 19 módulos:
+\begin{itemize}
+    \item \textbf{Perigos de dados (RAW):} a \textit{Forwarding Unit} encaminha resultados de \texttt{EX/MEM} (incluindo \texttt{PC+4} para \texttt{jal}) e \texttt{MEM/WB} diretamente para os multiplexadores \texttt{Fwd A} e \texttt{Fwd B} na entrada da ULA. Complementarmente, o banco de registradores implementa \textit{bypass} \texttt{WB}$\rightarrow$\texttt{ID}, resolvendo leituras e escritas simultâneas no mesmo ciclo.
+    \item \textbf{Perigo \textit{Load-Use}:} a \textit{Hazard Detection Unit} detecta \texttt{lw} em EX seguido de uso em ID e injeta 1 ciclo de bolha congelando \texttt{PC} e \texttt{IF/ID} (\texttt{enable = 0}) e zerando os controles em \texttt{ID/EX} (\texttt{flush}).
+    \item \textbf{Perigos de controle:} saltos diretos (\texttt{j}/\texttt{jal}) são resolvidos em ID com \textit{flush} de 1 ciclo em \texttt{IF/ID}, enquanto desvios condicionais (\texttt{beq}/\texttt{bne}) e \texttt{jr} são resolvidos em EX com \textit{flush} de 2 ciclos (\texttt{IF/ID} e \texttt{ID/EX}).
+\end{itemize}
+
+A decodificação ocorre no estágio ID, na \texttt{control\_unit}, que combina o controle principal (\texttt{main\_control}, indexado pelo \textit{opcode}) e o controle da ULA (\texttt{alu\_control}, indexado por \texttt{alu\_op} e \texttt{funct}). A Tabela~\ref{tab:controle} lista os sinais gerados para cada instrução da ISA. Todos os sinais recebem valor zero no início do bloco \texttt{always}, o que evita a inferência de \textit{latches} e faz um \textit{opcode} desconhecido se comportar como \texttt{nop}. Como \texttt{jr} compartilha o \textit{opcode} \texttt{000000} do tipo R, o sinal \texttt{RegWrite} é mascarado (\texttt{reg\_write \& \textasciitilde jr}) para impedir uma escrita indevida no banco de registradores.
+
+\begin{table*}[!t]
+\caption{Sinais da Unidade de Controle por Instrução (\texttt{main\_control} e \texttt{alu\_control})}
+\label{tab:controle}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.7cm}lcccccccccc>{\raggedright\arraybackslash}p{2.5cm}@{}}
+\toprule
+\textbf{Instrução} & \textbf{Opcode} & \textbf{RegDst} & \textbf{ALUSrc} & \textbf{MemToReg} & \textbf{RegWrite} & \textbf{MemRead} & \textbf{MemWrite} & \textbf{Branch} & \textbf{Bne} & \textbf{Jump} & \textbf{Jal} & \textbf{ALUOp / ALUCtrl} \\
+\midrule
+\texttt{add}, \texttt{sub}, \texttt{and}, \texttt{or}, \texttt{slt}, \texttt{nor}, \texttt{sll} & \texttt{000000} & 01 (\texttt{rd}) & 0 & 00 (ULA) & 1 & 0 & 0 & 0 & 0 & 0 & 0 & 10 / pelo \texttt{funct} \\
+\texttt{jr} & \texttt{000000} & 01 (\texttt{rd}) & 0 & 00 (ULA) & 0$^{\ast}$ & 0 & 0 & 0 & 0 & 0 & 0 & 10 / \texttt{0000}, \texttt{jr} $= 1$ \\
+\texttt{lw} & \texttt{100011} & 00 (\texttt{rt}) & 1 & 01 (RAM) & 1 & 1 & 0 & 0 & 0 & 0 & 0 & 00 / \texttt{0010} (soma) \\
+\texttt{sw} & \texttt{101011} & 00 & 1 & 00 & 0 & 0 & 1 & 0 & 0 & 0 & 0 & 00 / \texttt{0010} (soma) \\
+\texttt{addi} & \texttt{001000} & 00 (\texttt{rt}) & 1 & 00 (ULA) & 1 & 0 & 0 & 0 & 0 & 0 & 0 & 00 / \texttt{0010} (soma) \\
+\texttt{slti} & \texttt{001010} & 00 (\texttt{rt}) & 1 & 00 (ULA) & 1 & 0 & 0 & 0 & 0 & 0 & 0 & 11 / \texttt{0111} (\texttt{slt}) \\
+\texttt{beq} & \texttt{000100} & 00 & 0 & 00 & 0 & 0 & 0 & 1 & 0 & 0 & 0 & 01 / \texttt{0110} (sub.) \\
+\texttt{bne} & \texttt{000101} & 00 & 0 & 00 & 0 & 0 & 0 & 0 & 1 & 0 & 0 & 01 / \texttt{0110} (sub.) \\
+\texttt{j} & \texttt{000010} & 00 & 0 & 00 & 0 & 0 & 0 & 0 & 0 & 1 & 0 & 00 / não usado \\
+\texttt{jal} & \texttt{000011} & 10 (\texttt{\$ra}) & 0 & 10 (PC+4) & 1 & 0 & 0 & 0 & 0 & 1 & 1 & 00 / não usado \\
+\bottomrule
+\multicolumn{13}{@{}p{0.97\textwidth}@{}}{\scriptsize Códigos de ALUCtrl pelo \texttt{funct}: \texttt{and} = \texttt{0000}, \texttt{or} = \texttt{0001}, \texttt{add} = \texttt{0010}, \texttt{sll} = \texttt{0011}, \texttt{sub} = \texttt{0110}, \texttt{slt} = \texttt{0111}, \texttt{nor} = \texttt{1100}. $^{\ast}$\texttt{RegWrite} do tipo R mascarado por \texttt{jr}. Sinais sem efeito na instrução (por exemplo, RegDst em \texttt{sw}) permanecem no valor padrão zero.}
+\end{tabular}
+\end{table*}
+
+A Fig.~\ref{fig:hdu} reproduz o núcleo da \textit{Hazard Detection Unit}. A condição compara o registrador de destino do \texttt{lw} em EX (\texttt{id\_ex\_rt}) com os dois operandos da instrução em ID, excluindo \texttt{\$zero}. Quando há coincidência, a unidade congela \texttt{PC} e \texttt{IF/ID} e seleciona a bolha no multiplexador de controle de \texttt{ID/EX}. A largura dos campos de registrador é definida pelo parâmetro \texttt{REG\_ADDR\_WIDTH}.
+
+\begin{figure}[!t]
+\begin{lstlisting}[style=estiloVerilog]
+module hazard_detection_unit #(
+  parameter REG_ADDR_WIDTH = 5
+) ( /* portas omitidas */ );
+  always @(*) begin
+    if (id_ex_mem_read &&
+        (id_ex_rt != {REG_ADDR_WIDTH{1'b0}}) &&
+        ((id_ex_rt == if_id_rs) ||
+         (id_ex_rt == if_id_rt))) begin
+      pc_write        = 1'b0; // congela PC
+      if_id_write     = 1'b0; // congela IF/ID
+      control_mux_sel = 1'b1; // bolha em ID/EX
+    end else begin
+      pc_write        = 1'b1;
+      if_id_write     = 1'b1;
+      control_mux_sel = 1'b0;
+    end
+  end
+endmodule
+\end{lstlisting}
+\caption{Trecho de \texttt{src/hazard/hazard\_detection\_unit.v}: detecção do perigo \textit{Load-Use}.}
+\label{fig:hdu}
+\end{figure}
+
+A Fig.~\ref{fig:pipeline} sintetiza a arquitetura completa, destacando em laranja os blocos adicionados na Etapa 4 sobre a estrutura base da Etapa 3.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{000-figuras/fig2_pipeline_mips.pdf}
+\caption{Arquitetura do processador MIPS em \textit{pipeline} de 5 estágios: blocos base da Etapa 3 e unidades de controle de \textit{hazards} da Etapa 4 destacadas em laranja.}
+\label{fig:pipeline}
+\end{figure}

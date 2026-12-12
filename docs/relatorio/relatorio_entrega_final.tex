@@ -7,6 +7,7 @@
 \usepackage{graphicx}
 \usepackage{textcomp}
 \usepackage{xcolor}
+\usepackage{colortbl}
 \usepackage{url}
 \usepackage{array}
 \usepackage{multirow}
@@ -15,6 +16,19 @@
 \usepackage{booktabs}
 \usepackage{microtype}
 \usepackage{flushend}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage{siunitx}
+\usepackage[strings,nohyphen]{underscore} % permite quebra (sem hífen) após \_ em nomes longos
+\sisetup{output-decimal-marker={,},group-separator={.},group-minimum-digits=4}
+
+% Cores do relatório
+\definecolor{corHaz}{RGB}{214,96,77}     % Pipeline com tratamento de hazards
+\definecolor{corSem}{RGB}{67,147,195}    % Pipeline sem tratamento de hazards
+\definecolor{corMono}{RGB}{120,120,120}  % Monociclo
+\definecolor{corNop}{RGB}{244,165,130}   % NOPs de software
 
 % Ajuste de espaçamento de figuras, tabelas e equações
 \setlength{\textfloatsep}{5pt plus 1pt minus 1pt}
