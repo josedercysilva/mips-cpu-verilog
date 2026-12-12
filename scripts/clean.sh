@@ -23,11 +23,12 @@ find "${ROOT_DIR}" -maxdepth 2 -type f \( -name "*.vvp" -o -name "*.vcd" -o -nam
 
 if [[ "${MODE}" == "--all" ]]; then
     echo -e "${BLUE}==>${RESET} Removendo diretórios de build e artefatos do Intel Quartus Prime..."
-    rm -rf "${ROOT_DIR}/build" "${ROOT_DIR}/monociclo/build"
+    rm -rf "${ROOT_DIR}/build" "${ROOT_DIR}/monociclo/build" "${ROOT_DIR}/pipeline_sem_hazard/build"
     rm -rf "${ROOT_DIR}/quartus/db" "${ROOT_DIR}/quartus/incremental_db" "${ROOT_DIR}/quartus/output_files" "${ROOT_DIR}/quartus/assembly-mips"
     rm -rf "${ROOT_DIR}/fpga/quartus/db" "${ROOT_DIR}/fpga/quartus/incremental_db" "${ROOT_DIR}/fpga/quartus/output_files" "${ROOT_DIR}/fpga/quartus/fpga"
     rm -rf "${ROOT_DIR}/monociclo/quartus/db" "${ROOT_DIR}/monociclo/quartus/incremental_db" "${ROOT_DIR}/monociclo/quartus/output_files" "${ROOT_DIR}/monociclo/quartus/assembly-mips"
-    find "${ROOT_DIR}/quartus" "${ROOT_DIR}/fpga/quartus" "${ROOT_DIR}/monociclo/quartus" -type f \( -name "*.qws" -o -name "*.rpt" -o -name "*.smsg" -o -name "*.summary" -o -name "*.jdi" -o -name "*.pin" -o -name "*.sld" \) -exec rm -f {} + 2>/dev/null || true
+    rm -rf "${ROOT_DIR}/pipeline_sem_hazard/quartus/db" "${ROOT_DIR}/pipeline_sem_hazard/quartus/incremental_db" "${ROOT_DIR}/pipeline_sem_hazard/quartus/output_files"
+    find "${ROOT_DIR}/quartus" "${ROOT_DIR}/fpga/quartus" "${ROOT_DIR}/monociclo/quartus" "${ROOT_DIR}/pipeline_sem_hazard/quartus" -type f \( -name "*.qws" -o -name "*.rpt" -o -name "*.smsg" -o -name "*.summary" -o -name "*.jdi" -o -name "*.pin" -o -name "*.sld" \) -exec rm -f {} + 2>/dev/null || true
     echo -e "${GREEN}[OK]${RESET} Limpeza completa concluída com sucesso."
 else
     echo -e "${GREEN}[OK]${RESET} Limpeza rápida concluída (síntese Quartus e métricas preservadas; use 'make distclean' para limpeza total)."
