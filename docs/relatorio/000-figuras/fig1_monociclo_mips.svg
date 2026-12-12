@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="440" viewBox="0 0 980 440">
+  <defs>
+    <marker id="arrowBlack" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#000000"/>
+    </marker>
+    <marker id="arrowOrange" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#ed7d31"/>
+    </marker>
+  </defs>
+
+  <style>
+    text { font-family: "Times New Roman", "Liberation Serif", serif; fill: #000000; }
+    .outer { fill: #ffffff; stroke: #1f3864; stroke-width: 1.3; }
+    .base  { fill: #ffffff; stroke: #1f3864; stroke-width: 1.2; }
+    .mem   { fill: #dae3f3; stroke: #1f3864; stroke-width: 1.2; }
+    .ctrl  { fill: #fce4d6; stroke: #ed7d31; stroke-width: 1.3; }
+    .wire    { fill: none; stroke: #000000; stroke-width: 1.4; stroke-linejoin: miter; marker-end: url(#arrowBlack); }
+    .wire-c  { fill: none; stroke: #ed7d31; stroke-width: 1.4; stroke-dasharray: 4,2.5; stroke-linejoin: miter; marker-end: url(#arrowOrange); }
+    .hdr { font-size: 13px; font-weight: bold; fill: #1f3864; text-anchor: middle; }
+    .lbl { font-size: 11px; font-weight: bold; text-anchor: middle; }
+    .sub { font-size: 9.5px; fill: #334155; text-anchor: middle; }
+  </style>
+
+  <!-- Outer Frame -->
+  <rect x="0" y="0" width="980" height="440" fill="#ffffff"/>
+  <rect x="10" y="10" width="960" height="420" class="outer"/>
+  <text x="490" y="30" class="hdr">MIPS Monociclo com Suporte a Jumps (mips_monociclo_top)</text>
+
+  <!-- Next-PC & Fetch -->
+  <g id="fetch">
+    <rect x="28" y="155" width="44" height="62" class="base"/>
+    <text x="50" y="182" class="lbl">Mux</text>
+    <text x="50" y="196" class="sub">Next-PC</text>
+
+    <rect x="92" y="162" width="38" height="48" class="base"/>
+    <text x="111" y="190" class="lbl">PC</text>
+
+    <rect x="152" y="145" width="76" height="86" class="mem"/>
+    <text x="190" y="183" class="lbl">ROM</text>
+    <text x="190" y="198" class="sub">instr_mem</text>
+
+    <rect x="158" y="62" width="64" height="38" class="base"/>
+    <text x="190" y="85" class="lbl">+4</text>
+  </g>
+
+  <!-- Control & Decode -->
+  <g id="decode">
+    <rect x="275" y="54" width="155" height="58" class="ctrl"/>
+    <text x="352" y="73" class="lbl">Control Unit</text>
+    <text x="352" y="87" class="sub">alu_ctrl[3:0], reg_dst, mem_to_reg</text>
+    <text x="352" y="100" class="sub">branch, bne, jump, jal, jr</text>
+
+    <rect x="275" y="138" width="155" height="114" class="mem"/>
+    <text x="352" y="188" class="lbl">Register File</text>
+    <text x="352" y="203" class="sub">32 × 32 bits (RegDst 3:1)</text>
+    <text x="352" y="217" class="sub">rt / rd / $ra ($31)</text>
+
+    <rect x="305" y="276" width="95" height="40" class="base"/>
+    <text x="352" y="300" class="lbl">Sign-Extend</text>
+  </g>
+
+  <!-- Execute -->
+  <g id="execute">
+    <rect x="495" y="54" width="135" height="54" class="base"/>
+    <text x="562" y="74" class="lbl">Next-PC / Branch</text>
+    <text x="562" y="88" class="sub">PC+4 + imm≪2</text>
+    <text x="562" y="100" class="sub">Jump / JR / Branch</text>
+
+    <rect x="476" y="198" width="44" height="40" class="base"/>
+    <text x="498" y="216" class="lbl">Mux</text>
+    <text x="498" y="229" class="sub">ALUSrc</text>
+
+    <rect x="546" y="150" width="92" height="102" class="base"/>
+    <text x="592" y="196" class="lbl">ALU</text>
+    <text x="592" y="211" class="sub">32 bits + zero</text>
+  </g>
+
+  <!-- Memory & Write-Back -->
+  <g id="mem-wb">
+    <rect x="690" y="150" width="115" height="102" class="mem"/>
+    <text x="747" y="195" class="lbl">RAM</text>
+    <text x="747" y="210" class="sub">data_mem</text>
+
+    <rect x="850" y="158" width="84" height="86" class="base"/>
+    <text x="892" y="192" class="lbl">WB Mux</text>
+    <text x="892" y="207" class="sub">3:1</text>
+    <text x="892" y="221" class="sub">ALU / Mem / PC+4</text>
+  </g>
+
+  <!-- Data Wires -->
+  <g id="data-wires">
+    <path d="M72,186 L92,186" class="wire"/>
+    <path d="M130,186 L152,186" class="wire"/>
+    <path d="M130,174 L140,174 L140,81 L158,81" class="wire"/>
+    <path d="M228,188 L275,188" class="wire"/>
+    <path d="M248,188 L248,83 L275,83" class="wire"/>
+    <path d="M248,188 L248,296 L305,296" class="wire"/>
+    <path d="M430,168 L546,168" class="wire"/>
+    <path d="M430,218 L476,218" class="wire"/>
+    <path d="M400,296 L458,296 L458,228 L476,228" class="wire"/>
+    <path d="M520,218 L546,218" class="wire"/>
+    <path d="M638,201 L690,201" class="wire"/>
+    <path d="M805,201 L850,201" class="wire"/>
+    <!-- WB return -->
+    <path d="M934,201 L950,201 L950,350 L260,350 L260,224 L275,224" class="wire"/>
+    <!-- Next-PC feedback -->
+    <path d="M495,81 L465,81 L465,42 L50,42 L50,155" class="wire"/>
+  </g>
+
+  <!-- Control Wires -->
+  <g id="ctrl-wires">
+    <path d="M430,83 L495,83" class="wire-c"/>
+    <path d="M352,112 L352,138" class="wire-c"/>
+    <path d="M405,112 L405,126 L592,126 L592,150" class="wire-c"/>
+    <path d="M405,126 L747,126 L747,150" class="wire-c"/>
+    <path d="M747,126 L892,126 L892,158" class="wire-c"/>
+  </g>
+
+  <!-- Legend -->
+  <g id="legend" transform="translate(28, 384)">
+    <rect x="0" y="0" width="924" height="30" class="base"/>
+    <rect x="14" y="8" width="14" height="14" class="base"/>
+    <text x="35" y="19" font-size="10.5">Blocos combinacionais / PC</text>
+    <rect x="200" y="8" width="14" height="14" class="mem"/>
+    <text x="221" y="19" font-size="10.5">Memórias e Register File</text>
+    <rect x="375" y="8" width="14" height="14" class="ctrl"/>
+    <text x="396" y="19" font-size="10.5">Unidade de Controle</text>
+    <path d="M535,15 L565,15" class="wire"/>
+    <text x="572" y="19" font-size="10.5">Barramento de dados (32 bits)</text>
+    <path d="M745,15 L775,15" class="wire-c"/>
+    <text x="782" y="19" font-size="10.5">Sinais de controle</text>
+  </g>
+</svg>
