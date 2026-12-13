@@ -15,7 +15,7 @@ Este documento define o contexto operacional, convenções arquiteturais e restr
 - **Software de Síntese:** Intel Quartus Prime
 - **Simulação RTL:** Icarus Verilog (`iverilog`) e GTKWave (`scripts/run_simulation.sh`, `scripts/run_all_tests.sh`)
 - **Prazo da Entrega Final (Quarta Avaliação):** 11/12/2026, até às 13:59h (Pontuação Total: 100 pontos)
-- **Onboarding de Contexto:** Leia `contexto/MANUAL-GEMINI.md`, `contexto/quarta-entrega-arquivo-original-classroom.md`, `contexto/arquitetura-pipeline-mips.md` e `contexto/projeto-arquitetura-integra.md` antes de iniciar alterações (consulte também `notas/livro_implementacao_mips_pipeline.md` para detalhes profundos dos módulos, testes e métricas).
+- **Onboarding de Contexto:** Leia `ARCHITECTURE.md`, `contexto/MANUAL-GEMINI.md`, `contexto/quarta-entrega-arquivo-original-classroom.md`, `contexto/arquitetura-pipeline-mips.md` e `contexto/projeto-arquitetura-integra.md` antes de iniciar alterações.
 
 ---
 
@@ -29,7 +29,8 @@ Este documento define o contexto operacional, convenções arquiteturais e restr
    - **Unidade de Controle:** `src/control/` (`main_control.v`, `alu_control.v` e `control_unit.v`).
    - **Memória:** `src/memory/` (Memória de Instruções ROM `instr_mem.v` e Memória de Dados RAM `data_mem.v`).
    - **Top-Level:** `src/mips_pipeline_top.v` integrando os 5 estágios (IF, ID, EX, MEM, WB).
-   - **Baseline Legado:** `monociclo/` (MIPS Monociclo da Entrega 02 isolado para comparação de desempenho).
+   - **Baseline Legado e Estudo Comparativo:** `monociclo/` (MIPS Monociclo da Entrega 02) e `pipeline_sem_hazard/` (pipeline sem controle de hazards) isolados para comparação de desempenho.
+   - **Camada FPGA e Simulador:** `fpga/` (SoC MMIO, LFSR e wrapper DE10-Lite de 71 pinos) e `simulacao/` (simulador visual web/terminal).
 3. **Tratamento Rigoroso de Perigos (Hazards):**
    - **Riscos de Dados (RAW):** Resolvidos via *Forwarding Unit*, encaminhando resultados dos estágios EX/MEM e MEM/WB diretamente para as entradas da ULA sem paradas desnecessárias de pipeline.
    - **Risco Load-Use:** Resolvido pela *Hazard Detection Unit*, inserindo 1 ciclo de bolha (stall em `PC` e `IF/ID`, e zeramento dos sinais de controle em `ID/EX`).
@@ -58,8 +59,8 @@ Para conformidade estrita com o roteiro da disciplina e o código C/Assembly ofi
 
 ## 4. Padrões do Relatório Técnico (LaTeX)
 - Local: `docs/relatorio/`
-- Arquivo principal: `relatorio_quarta_entrega.tex` (ou `relatorio_entrega_final.tex`, compilado via `make relatorio` / `./compilar.sh`)
-- Compilador padrão: **Tectonic** (`tectonic relatorio_quarta_entrega.tex` ou `./compilar.sh`)
+- Arquivo principal: `relatorio_entrega_final.tex` (compilado via `make -C docs relatorio` / `./compilar.sh`)
+- Compilador padrão: **Tectonic** (`tectonic relatorio_entrega_final.tex` ou `./compilar.sh`)
 - Modelo obrigatório: **IEEE Conference (`IEEEtran`)**
 - Conteúdo essencial (Rubrica 4): Descrição da arquitetura de 5 estágios e de **todos os blocos funcionais** do processador MIPS, **código parametrizado implementado**, detalhamento dos registradores entre estágios, resolução de perigos de dados (Forwarding e Load-Use) e **perigos de controle** (`flush` em desvios e saltos), **testes realizados para cada bloco funcional** (as 14 bancadas em `tb/`, verificação formal SVA e firmwares `sort.bin`, `teste_isa.bin`, `teste_hazards.bin`), formas de onda do GTKWave comprovando a ordenação do vetor via Bubble Sort, comparativo de desempenho (`make benchmark`) contra o processador monociclo da Entrega 02 e resultados reais de síntese física na FPGA Intel MAX 10 (`make quartus-metrics`).
 
@@ -77,7 +78,7 @@ Para conformidade estrita com o roteiro da disciplina e o código C/Assembly ofi
   - **Nível 1 — Permitido (somente leitura / inspeção):** `git status`, `git diff`, `git log`, `git show`, `git branch` *(apenas listagem)*, `git tag -l`, `git remote -v`, `git show-ref`, `git ls-tree`, `git merge-base`, `git rev-parse`, `git check-ignore` e flags `-h`/`--help`.
   - **Nível 2 — Permitido para testes (sem mutação do repositório):** *dry-runs* somente-leitura (`git merge-base --is-ancestor`, `git merge-tree --write-tree`, `git apply --check`) ou testes descartáveis fora do repositório (ex.: em `/tmp/`), **nunca** alterando o estado do repositório real (`stash`, `checkout` ou branch temporária).
   - **Nível 3 — Estritamente proibido sem autorização expressa (qualquer mutação):** `add`, `commit`, `checkout`, `switch`, `branch` *(criar/apagar/renomear)*, `merge`, `rebase`, `cherry-pick`, `reset`, `restore`, `revert`, `stash`, `clean`, `tag` *(criar/apagar/forçar)*, `rm`, `mv`, `push`, `pull`, `fetch`, `remote` *(add/set-url/remove)*.
-  - **Padrão de Comandos Sugeridos ao Usuário:** Sempre consultar o estado real via Nível 1 antes de sugerir comandos de `commit`, `merge` ou `tag`; usar sempre `-m '...'` com aspas simples (nunca heredoc `<<'EOF'`); e nunca incluir `notas/` nem artefatos gerados (`.vcd`, `.vvp`, `build/`, `quartus/output_files/`, `fpga/quartus/output_files/`, `fpga/quartus/fpga/`, `*.sof`).
+  - **Padrão de Comandos Sugeridos ao Usuário:** Sempre consultar o estado real via Nível 1 antes de sugerir comandos de `commit`, `merge` ou `tag`; usar sempre `-m '...'` com aspas simples (nunca heredoc `<<'EOF'`); e nunca incluir pastas ignoradas pelo `.gitignore` nem artefatos gerados (`.vcd`, `.vvp`, `build/`, `quartus/output_files/`, `fpga/quartus/output_files/`, `fpga/quartus/fpga/`, `*.sof`).
   - **Motivo:** o usuário utiliza o Git manualmente junto ao Antigravity como ferramenta principal para depurar, revisar diffs e manter controle total sobre todas as alterações no repositório.
 - **Gestão do Repositório (José Dercy):**
   - **Branch Protection:** Proibido push direto na branch `main`. Todo desenvolvimento deve ocorrer em branches de funcionalidade e ser integrado via Pull Request (PR).

@@ -91,7 +91,11 @@ def main() -> None:
     for e in entries:
         lines.append(f"| **{e['label']}** | {e['status']} | {e['les']} | {e['luts']} | {e['regs']} | {e['fmax']} | {e['slack']} |")
 
-    lines.append("")
+    lines.extend([
+        "",
+        "> **Nota:** *Pipeline s/ Hazards* refere-se ao pipeline **sem controle de hazards** em hardware; *Pipeline c/ Hazards* refere-se ao pipeline **com controle de hazards** em hardware.",
+        "",
+    ])
     out_path = BASE_DIR / "metricas_quartus.md"
     out_path.write_text("\n".join(lines), encoding="utf-8")
     print(f"[OK] Metricas Quartus salvas em {out_path}")

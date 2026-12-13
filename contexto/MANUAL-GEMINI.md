@@ -13,7 +13,7 @@ Leia este guia antes de propor alterações, responder dúvidas ou editar códig
   - `contexto/quarta-entrega-arquivo-original-classroom.md` *(enunciado e 5 rubricas da Entrega Final — não modificar)*.
   - `contexto/projeto-arquitetura-integra.md` *(especificação geral e código C do benchmark Bubble Sort — não modificar)*.
   - `contexto/arquitetura-pipeline-mips.md` *(resumo estrutural dos 5 estágios e das 16 instruções; nota: no RTL final em `src/mips_pipeline_top.v`, `if_id_flush = ex_branch_taken | ex_jr | id_jump_taken` e o estágio `EX/MEM` encaminha `mem_pc_plus_4` quando `mem_mem_to_reg == 2'b10` para `jal`)*.
-  - `notas/livro_implementacao_mips_pipeline.md` *(referência técnica consolidada local com códigos, todos os 14 testbenches, métricas reais do Quartus, traces ciclo a ciclo e FAQ — ignorada pelo Git, ideal para consulta rápida ao redigir o relatório e os slides)*.
+  - `ARCHITECTURE.md` *(guia técnico completo do código-fonte: 5 estágios, hazards, comparativos, FPGA e build)*.
 
 ---
 
@@ -37,10 +37,10 @@ Leia este guia antes de propor alterações, responder dúvidas ou editar códig
      - **Monociclo:** `13.093 / 49.760` LEs (`26%`), `7.926` LUTs, `9.217` registradores dedicados, **$F_{\max} = 45{,}31\text{ MHz}$** (`22,07 ns`), Setup Slack `-2,070 ns` (não fecha 50 MHz), `0` latches reais.
      - Ganho físico de frequência ($F_{\max}$): **`1,29x`**.
 
-4. **Pendências para a Entrega Final (O que fazer agora):**
-   - **Rubrica 4 — Relatório Técnico IEEE (`docs/relatorio/`):** Redigir o relatório final em `IEEEtran` + Tectonic (lá ainda consta apenas `relatorio_segunda_entrega.tex` da Entrega 02), cobrindo **todos os blocos funcionais**, **código implementado**, **testes realizados para cada bloco funcional**, resolução de hazards de dados e de controle, ondas do GTKWave e comparativo Monociclo vs. Pipeline (Quartus + `make benchmark`), atualizando `docs/relatorio/compilar.sh` e `docs/relatorio/README.md`.
-   - **Rubrica 5 — Apresentação (~15 min) e Vídeo no YouTube (`docs/apresentacao/`):** Atualizar `docs/apresentacao/slides_apresentacao.tex` (atualmente da Entrega 02), compilar com `make apresentacao`, gravar a apresentação (~15 min) e registrar o link do YouTube no relatório e no `README.md`.
-   - *(Opcional)* Se o professor solicitar demonstração física na placa DE10-Lite (além da simulação RTL + síntese Quartus), criar apenas um wrapper externo `de10_lite_top.v` mapeando LEDs/HEX/botões sem alterar `src/mips_pipeline_top.v`.
+4. **Entregáveis Finais (`docs/relatorio/`, `fpga/`, `pipeline_sem_hazard/`, `simulacao/`):**
+   - **Rubrica 4 — Relatório Técnico IEEE (`docs/relatorio/`):** `relatorio_entrega_final.tex` / `relatorio_entrega_final.pdf` em `IEEEtran` + Tectonic (`make -C docs relatorio`).
+   - **Camada FPGA e Comparativos:** `fpga/` (SoC DE10-Lite de 71 pinos), `simulacao/` (simulador web/terminal) e `pipeline_sem_hazard/` (estudo comparativo sem controle de hazards).
+   - **Rubrica 5 — Apresentação (~15 min):** vídeo demonstrativo no YouTube.
 
 ---
 
@@ -49,15 +49,18 @@ Leia este guia antes de propor alterações, responder dúvidas ou editar códig
 ```text
 .
 ├── AGENTS.md / GEMINI.md        -> Regras obrigatórias de engenharia (AGENTS / .gemini/rules.md)
-├── Makefile                     -> Alvos: test, pipeline_top, pipeline_isa_hazards, benchmark, waves-pipeline, quartus*, relatorio, apresentacao, clean
+├── ARCHITECTURE.md              -> Guia técnico completo da arquitetura e do código-fonte
+├── Makefile                     -> Alvos: test, test-all, pipeline_top, pipeline_isa_hazards, benchmark, fpga-*, sim-web, quartus-metrics, clean
 ├── assembly-mips/               -> Firmwares bare-metal (sort.s/.bin, teste_isa.s/.bin, teste_hazards.s/.bin) e mars/
 ├── contexto/                    -> Especificação do Classroom (Entrega Final), arquitetura e este manual
-├── docs/                        -> Relatório LaTeX (IEEEtran + Tectonic) e slides Beamer
+├── docs/                        -> Relatório LaTeX (IEEEtran + Tectonic)
 ├── formal_test/                 -> Verificação formal SVA (forwarding_unit e controle top-level)
+├── fpga/                        -> SoC MMIO, LFSR, wrapper DE10-Lite de 71 pinos e projeto Quartus
 ├── monociclo/                   -> Baseline Monociclo da Entrega 02 (para comparação)
-├── notas/                       -> Anotações locais consolidadas e captura PDF do Classroom (ignorado pelo Git)
+├── pipeline_sem_hazard/         -> Estudo comparativo sem controle de hazards
 ├── quartus/                     -> Projeto Quartus MAX 10 (mips_pipeline.qpf / .qsf / .sdc)
 ├── scripts/                     -> run_simulation.sh, run_all_tests.sh, view_waves.sh, quartus_metrics.py, clean.sh, *.gtkw
+├── simulacao/                   -> Simulador visual web/terminal e RTL da DE10-Lite
 ├── src/                         -> Código Verilog HDL parametrizado (control, datapath, hazard, memory, pipeline)
 └── tb/                          -> 15 bancadas de teste (14 de regressão + tb_benchmark_comparativo.v)
 ```

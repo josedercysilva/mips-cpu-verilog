@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="360" viewBox="0 0 940 360">
+  <defs>
+    <marker id="arrowBlack" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1f3864"/>
+    </marker>
+    <marker id="arrowOrange" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#ed7d31"/>
+    </marker>
+  </defs>
+
+  <style>
+    text { font-family: "Liberation Sans", Arial, sans-serif; fill: #0f172a; }
+    .outer { fill: #ffffff; stroke: #1f3864; stroke-width: 1.4; }
+    .hdr   { font-size: 13px; font-weight: bold; fill: #1f3864; text-anchor: middle; }
+    .asm   { fill: #dae3f3; stroke: #1f3864; stroke-width: 1.3; }
+    .core  { fill: #9dc3e6; stroke: #1f3864; stroke-width: 1.6; }
+    .comp  { fill: #f8fafc; stroke: #1f3864; stroke-width: 1.2; }
+    .ver   { fill: #e2efda; stroke: #1f3864; stroke-width: 1.2; }
+    .fpga  { fill: #fce4d6; stroke: #ed7d31; stroke-width: 1.4; }
+    .lbl   { font-size: 12px; font-weight: bold; text-anchor: middle; }
+    .sub   { font-size: 10px; fill: #334155; text-anchor: middle; }
+    .wire  { fill: none; stroke: #1f3864; stroke-width: 1.4; marker-end: url(#arrowBlack); }
+    .wireO { fill: none; stroke: #ed7d31; stroke-width: 1.5; marker-end: url(#arrowOrange); }
+  </style>
+
+  <!-- Fundo e moldura -->
+  <rect x="0" y="0" width="940" height="360" fill="#ffffff"/>
+  <rect x="8" y="8" width="924" height="344" class="outer"/>
+
+  <!-- Títulos das colunas -->
+  <text x="115" y="30" class="hdr">1. Firmwares</text>
+  <text x="365" y="30" class="hdr">2. Núcleos RTL (MIPS 32 bits)</text>
+  <text x="720" y="30" class="hdr">3. Verificação, Síntese e FPGA</text>
+
+  <!-- Coluna 1: assembly-mips -->
+  <rect x="26" y="108" width="178" height="104" rx="4" class="asm"/>
+  <text x="115" y="132" class="lbl">assembly-mips/</text>
+  <text x="115" y="152" class="sub">sort.bin (Bubble Sort)</text>
+  <text x="115" y="168" class="sub">teste_isa.bin (16 instr.)</text>
+  <text x="115" y="184" class="sub">teste_hazards.bin (fib(7))</text>
+  <text x="115" y="200" class="sub">mars/ (espelhos MARS 4.5)</text>
+
+  <!-- Coluna 2: Núcleos -->
+  <rect x="260" y="46" width="210" height="60" rx="4" class="comp"/>
+  <text x="365" y="68" class="lbl">monociclo/</text>
+  <text x="365" y="84" class="sub">Baseline Entrega 02 (1 ciclo/instr.)</text>
+  <text x="365" y="98" class="sub">45,31 MHz | 13.093 LEs</text>
+
+  <rect x="260" y="124" width="210" height="82" rx="4" class="core"/>
+  <text x="365" y="146" class="lbl">src/ (mips_pipeline_top.v)</text>
+  <text x="365" y="163" class="sub">Pipeline 5 estágios (20 módulos)</text>
+  <text x="365" y="178" class="sub">Forwarding • Stall • Flush • WB→ID</text>
+  <text x="365" y="194" class="sub">58,25 MHz | 12.424 LEs</text>
+
+  <rect x="260" y="224" width="210" height="62" rx="4" class="comp"/>
+  <text x="365" y="246" class="lbl">pipeline_sem_hazard/</text>
+  <text x="365" y="262" class="sub">Sem controle de hazards (NOPs/reord.)</text>
+  <text x="365" y="276" class="sub">64,34 MHz | 12.190 LEs</text>
+
+  <!-- Coluna 3: Verificação, Síntese e FPGA -->
+  <rect x="536" y="46" width="180" height="54" rx="4" class="ver"/>
+  <text x="626" y="67" class="lbl">tb/</text>
+  <text x="626" y="83" class="sub">14 bancadas + benchmark</text>
+  <text x="626" y="95" class="sub">(Icarus Verilog)</text>
+
+  <rect x="536" y="112" width="180" height="50" rx="4" class="ver"/>
+  <text x="626" y="133" class="lbl">formal_test/</text>
+  <text x="626" y="149" class="sub">Asserções SVA (Forwarding/Ctrl)</text>
+
+  <rect x="536" y="174" width="180" height="50" rx="4" class="ver"/>
+  <text x="626" y="195" class="lbl">quartus/</text>
+  <text x="626" y="211" class="sub">Síntese núcleo puro MAX 10</text>
+
+  <rect x="536" y="236" width="180" height="54" rx="4" class="fpga"/>
+  <text x="626" y="256" class="lbl">fpga/</text>
+  <text x="626" y="271" class="sub">SoC MMIO + LFSR + 71 pinos</text>
+  <text x="626" y="284" class="sub">DE10-Lite (40,72 MHz cpu_clk)</text>
+
+  <rect x="752" y="236" width="160" height="54" rx="4" class="fpga"/>
+  <text x="832" y="257" class="lbl">simulacao/</text>
+  <text x="832" y="273" class="sub">Simulador visual Web</text>
+  <text x="832" y="285" class="sub">e Terminal (mesmo RTL)</text>
+
+  <!-- Setas Coluna 1 -> Coluna 2 -->
+  <path d="M 204,132 L 232,132 L 232,76 L 258,76" class="wire"/>
+  <path d="M 204,162 L 258,162" class="wire"/>
+  <path d="M 204,190 L 232,190 L 232,255 L 258,255" class="wire"/>
+
+  <!-- Setas Coluna 2 (src/) -> Coluna 3 -->
+  <path d="M 470,142 L 502,142 L 502,73 L 534,73" class="wire"/>
+  <path d="M 470,158 L 502,158 L 502,137 L 534,137" class="wire"/>
+  <path d="M 470,174 L 502,174 L 502,199 L 534,199" class="wire"/>
+  <path d="M 470,190 L 502,190 L 502,263 L 534,263" class="wireO"/>
+
+  <!-- Seta fpga/ -> simulacao/ -->
+  <path d="M 716,263 L 750,263" class="wireO"/>
+
+  <!-- Legenda inferior -->
+  <rect x="26" y="306" width="886" height="34" rx="3" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+  <rect x="42" y="316" width="14" height="14" class="asm"/>
+  <text x="64" y="327" font-size="10.5">Programas MIPS</text>
+  <rect x="180" y="316" width="14" height="14" class="core"/>
+  <text x="202" y="327" font-size="10.5">Núcleo Pipeline Principal</text>
+  <rect x="355" y="316" width="14" height="14" class="comp"/>
+  <text x="377" y="327" font-size="10.5">Arquiteturas Comparativas</text>
+  <rect x="540" y="316" width="14" height="14" class="ver"/>
+  <text x="562" y="327" font-size="10.5">Testes, Formal e Síntese</text>
+  <rect x="720" y="316" width="14" height="14" class="fpga"/>
+  <text x="742" y="327" font-size="10.5">Prototipação DE10-Lite</text>
+</svg>

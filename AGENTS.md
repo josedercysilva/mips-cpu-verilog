@@ -10,9 +10,9 @@
 Antes de alterar código ou propor mudanças, leia:
 1. `contexto/MANUAL-GEMINI.md` — visão geral do estado real do projeto (hardware/testes/Quartus prontos) e foco da Entrega Final.
 2. `contexto/quarta-entrega-arquivo-original-classroom.md` — enunciado e rubrica oficiais da Entrega 04 / Final (**prazo: 11/12/2026 até 13:59h**, **100 pontos**, vídeo/apresentação de **~15 min**).
-3. `contexto/arquitetura-pipeline-mips.md` — arquitetura efetivamente implementada em `src/`.
-4. `contexto/projeto-arquitetura-integra.md` — especificação C do benchmark *Bubble Sort* (**não modificar**).
-5. `notas/livro_implementacao_mips_pipeline.md` *(opcional, local)* — referência técnica detalhada dos módulos, testbenches e métricas para apoio ao relatório e slides.
+3. `ARCHITECTURE.md` — guia técnico completo do código-fonte (5 estágios, hazards, comparativos, FPGA e build).
+4. `contexto/arquitetura-pipeline-mips.md` — referência resumida da arquitetura implementada em `src/`.
+5. `contexto/projeto-arquitetura-integra.md` — especificação C do benchmark *Bubble Sort* (**não modificar**).
 
 ---
 
@@ -33,6 +33,9 @@ make clean                 # Limpa .vvp/.vcd (preserva síntese Quartus e métri
 make distclean             # Limpeza total (inclui build/, relatórios e bitstreams do Quartus)
 make -C tb <modulo>        # Executa testbench unitário individual (ex.: alu, reg_file)
 make -C monociclo run      # Executa o baseline Monociclo da Entrega 02
+make -C pipeline_sem_hazard run          # Simula o pipeline sem hazards (original, NOPs e reordenado)
+make -C pipeline_sem_hazard metrics-tb   # Gera métricas de ciclos em pipeline_sem_hazard/metricas_tb.md
+make -C pipeline_sem_hazard metrics-quartus # Gera métricas de síntese em pipeline_sem_hazard/metricas_quartus.md
 make -C docs relatorio     # Compila o relatório IEEE via Tectonic
 make -C docs apresentacao  # Compila os slides Beamer via Tectonic
 ```
