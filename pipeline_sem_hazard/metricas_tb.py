@@ -130,7 +130,8 @@ def main() -> None:
 
     rows.extend([
         "",
-        "> **Nota:** `tb_mips_pipeline_no_hazard.v` executa `repeat (10) @(posedge clk)` após detectar a RAM ordenada; os valores em negrito descontam esses 10 ciclos para comparação direta com `build/benchmark_metrics.md`.",
+        "> **Nota:** `tb_mips_pipeline_no_hazard.v` executa `repeat (10) @(posedge clk)` após detectar a RAM ordenada; os valores em negrito descontam esses 10 ciclos para comparação direta com `build/benchmark_metrics.md`.  ",
+        "> **Terminologia:** *Pipeline s/ Hazards* refere-se ao pipeline **sem controle de hazards** em hardware; *Pipeline c/ Hazards* refere-se ao pipeline **com controle de hazards** em hardware.",
         "",
     ])
 

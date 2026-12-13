@@ -18,6 +18,8 @@ Síntese no Intel Quartus Prime 19.1 (`10M50DAF484C7G`, alvo `50,00 MHz`, *Slow 
 | **Pipeline s/ Hazards** ([`pipeline_sem_hazard/`](pipeline_sem_hazard/)) | `12.190` (`24%`) | `64,34 MHz` | `361` *(reordenado)* | `5.610,8 ns` |
 | **Pipeline c/ Hazards** ([`src/`](src/)) | `12.424` (`25%`) | **58,25 MHz** | **195** | **3.348,2 ns** |
 
+> **Nota:** *Pipeline s/ Hazards* refere-se ao pipeline **sem controle de hazards** em hardware (`pipeline_sem_hazard/`); *Pipeline c/ Hazards* refere-se ao pipeline **com controle de hazards** em hardware (`src/`).
+
 * **Validação RTL e ISA:** `14/14` bancadas unitárias/integração do núcleo + suíte FPGA aprovadas via `make test-all`, cobrindo `sort.bin`, `teste_isa.bin` (todas as 16 instruções) e `teste_hazards.bin` (`fib(7)`).
 * **Prototipação na DE10-Lite (`fpga/`):** SoC com MMIO, LFSR de 32 bits, *Power-On Reset*, *debouncers* e telemetria em `HEX5..HEX0` e `LEDR[9:0]` (`71/71` pinos oficiais, `13.083` LEs / `26%`, **40,72 MHz** em `cpu_clk`, `TNS = 0,000 ns`), validado em placa ordenando `9 5 8 2 7 1` → `1 2 5 7 8 9` com `LEDR9` aceso.
 
@@ -37,6 +39,7 @@ Síntese no Intel Quartus Prime 19.1 (`10M50DAF484C7G`, alvo `50,00 MHz`, *Slow 
 ├── quartus/                # Projeto Quartus do núcleo puro (mips_pipeline)
 ├── formal_test/            # Verificação formal SVA (forwarding_unit e controle)
 ├── scripts/                # Automação de simulação e métricas Quartus
+├── ARCHITECTURE.md         # Guia técnico completo da arquitetura e do código-fonte
 └── contexto/               # Especificação da disciplina e documentação de arquitetura
 ```
 
@@ -67,6 +70,7 @@ make -C pipeline_sem_hazard run      # Simula o pipeline sem hazards (original, 
 
 ## Guias e Licença
 
+* **Arquitetura e Código-Fonte (Guia Completo):** [`ARCHITECTURE.md`](ARCHITECTURE.md)
 * **Pinagem e Operação na DE10-Lite:** [`fpga/README.md`](fpga/README.md)
 * **Simulador Visual DE10-Lite:** [`simulacao/README.md`](simulacao/README.md)
 * **Arquitetura Implementada:** [`contexto/arquitetura-pipeline-mips.md`](contexto/arquitetura-pipeline-mips.md)
